@@ -1,0 +1,77 @@
+{
+  "intro": [
+    "Howdy, I'm Gustave. I ended up behind these bars because I rode with a pack of trash fellas as bad as myself—bastards, thieves, killers.",
+    "I'm used to the smell of rust, and this shit is my home now.",
+    "But I got some news, and something broke inside me. My mother is about to die, and I want to see her one last time to say sorry.",
+    "I must find a way to leave this shit."
+  ],
+  "night1": [
+    "Cellmate: You're awful quiet today, Gustave... What's the matter, big guy? Thinking about offing yourself and save the hangman some trouble?",
+    "Gustave: STFU... I'm just— I ain't...",
+    "Gustave: It's my mother. She's about to die, and I wanna see her one last time to say sorry. So I'm breaking out of here.",
+    "Cellmate: Mm... I see. I know a guy who knows a guy called Dealer. He could help you find some tools, based on your approach. What do you think? (Engineer / Dealer / Miner)",
+    "Gustave: Dealer. That sounds like the right guy.",
+    "Cellmate: Yeah, big guy, that's a great idea. I'll introduce you to him tomorrow. Maybe you'll find something to use on those bars."
+  ],
+  "morning1": [
+    "Cellmate: Howdy, Dealer. I want to introduce you to my good friend, Gustave.",
+    "Dealer: Hey, Gustave. Nice to meet you.",
+    "Gustave: Nice to meet you.",
+    "Cellmate: He might need some tools in the next few days, and you can trust him , he's like a brother to me.",
+    "Dealer: Of course, we can sort something out... but everything has a price. Check my list.",
+     "Dealer : There are some fellas who bought items and didn't pay me back. Can you help me for a pack of cigs (1 tobacco item)?",
+    " yes , sure thing.  ",
+    "not now , maybe later."
+  ],
+
+  "mission A" : [
+    "Gustave: Howdy , friend",
+    "unknown A: hey what do you want Gustave", 
+    "Gustave: you bought some items from dealer right?",
+    "unknown A: yeah , just give me some time man alright?",
+    "Gustave: no , give me whatever you have now !",
+    "unknown A: fuck you Gustave if you want what i have come take it."
+  ],
+
+  "night2":[
+    "cell mate : yeah , go check dealer for something to break bars.",
+    "Gustave: alright.",
+    "cell mate : You must find some way to speed-run your escape. You can't just play nice, you won't make it in time.",
+    "Gustave : What do you want me to do? Beat the other fellas for things?",
+    "cell mate : If you want to see your mother before she's dead... don't get me wrong, I'm just trying to help you.",
+    "Gustave : Alright, you damn bastard. "
+  ],
+
+  "morning2": [
+    "unknown : H-hey... Gustave? Listen, man... I heard what people are saying about you in the yard. Is it true you... you can handle those big guys??",
+    "Gustave : Sure thing. You need help with someone?",
+    "unknown : Y-yeah... there's this vicious bastard trying to shake me down every single day. I'm too weak to fight him off... Please, if you scare him away for me, I'll give you everything I've got left (random item)?",
+    " Yes, sure thing.",
+    "not now , maybe later."
+  ],
+
+  "night3":[
+    "cell mate : how things going? ",
+    "Gustave : 2 deals for now",
+    "Gustave : im tired from fighting fellas",
+    "cell mate : yeah , but you must keep going you have to i know about corner gang fight i will be there.",
+    "Gustave : alright , thanks friend"
+  ],
+
+  "morning3": [
+    "cell mate : Howdy Gustave you Ready? ",
+    "Gustave : yes , sure thing.",
+    "cell mate : lets go"
+  ],
+
+  "mission B" : [
+    "Gustave : Howdy, fellas.",
+    "corner gang leader : Hey Gustave, what do you want?",
+    "Gustave : You see that kid over there? Do me a favor and stop messing with him.",
+    "corner gang leader : I do what I want, and you can't do shit.",
+    "Gustave : Really?",
+    "kick his ass(50% Chance to Win/Lose)",
+    " leave. (Fail the deal , cell mate will remember)"
+  ]
+  
+}
