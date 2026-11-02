@@ -18,19 +18,41 @@ import POLICE_JSON from "@/public/data/policestatments.json";
 import Energy from "../Components/energy/page.tsx";
 
 const { intro: INTRO, night1: NIGHT1, morning1: MORNING1, night2: NIGHT2 } = DIALOGUES;
+const stripNote = (t: string) => t.replace(/\s*\(random item\)/gi, '');
+const KID = (DIALOGUES.morning2 ?? []).map(stripNote);
+const GANG = DIALOGUES.morning3 ?? [];
 const MISSION_A = DIALOGUES['mission A'] ?? [];
 const POLICE = POLICE_JSON.police ?? [];
-const SENTENCES = [...INTRO, ...NIGHT1, ...MORNING1, ...NIGHT2, ...POLICE, ...MISSION_A];
+const SENTENCES = [...INTRO, ...NIGHT1, ...MORNING1, ...NIGHT2, ...POLICE, ...KID, ...GANG, ...MISSION_A];
 const MORNING1_AT = INTRO.length + NIGHT1.length;
 const NIGHT2_AT = MORNING1_AT + MORNING1.length;
 const POLICE_AT = NIGHT2_AT + NIGHT2.length;
-const MISSION_A_AT = POLICE_AT + POLICE.length;
+const KID_AT = POLICE_AT + POLICE.length;
+const GANG_AT = KID_AT + KID.length;
+const MISSION_A_AT = GANG_AT + GANG.length;
 const OPTIONS = MORNING1.slice(-2).map((t) => t.trim());
+const KID_OPTIONS = KID.slice(-2).map((t) => t.trim());
+const GANG_OPTIONS = GANG.slice(-2).map((t) => t.trim());
 const CHOICE_AT = NIGHT2_AT - 2;
+const KID_CHOICE_AT = GANG_AT - 2;
+const GANG_CHOICE_AT = MISSION_A_AT - 2;
 const FIGHT_AT = SENTENCES.length;
-const REPLY_AT = FIGHT_AT + 1;
-const LINES = [...SENTENCES, '', ...OPTIONS.map((o) => 'Gustave: ' + o)];
-const STOPS = [MORNING1_AT, NIGHT2_AT, POLICE_AT, MISSION_A_AT, REPLY_AT + 1, REPLY_AT + 2];
+const FIGHT_B_AT = FIGHT_AT + 1;
+const REPLY_AT = FIGHT_B_AT + 1;
+const KID_REPLY_AT = REPLY_AT + OPTIONS.length;
+const KID_WAIT_AT = KID_REPLY_AT + KID_OPTIONS.length;
+const KID_THANKS_AT = KID_WAIT_AT + 1;
+const LINES = [
+  ...SENTENCES, '', '',
+  ...OPTIONS.map((o) => 'Gustave: ' + o),
+  ...KID_OPTIONS.map((o) => 'Gustave: ' + o),
+  'unknown : P-please, Gustave... he is still hanging around the corner.',
+  'unknown : Thank you, Gustave... I owe you one.',
+];
+const HOLD = [CHOICE_AT, KID_CHOICE_AT, GANG_CHOICE_AT, FIGHT_AT, FIGHT_B_AT];
+const STOPS = [MORNING1_AT, NIGHT2_AT, POLICE_AT, KID_AT, GANG_AT, MISSION_A_AT];
+const ends = (n: number) => STOPS.includes(n) || n > REPLY_AT;
+const KID_REWARDS = ['razor', 'wood', 'tobacco'] as const;
 const FIGHT_ENERGY = 70;
 
 const ENV = {
@@ -84,6 +106,8 @@ export default function VRScence() {
     idlesetref: useRef(null),
     dealRef: useRef(null),
     missionRef: useRef(null),
+    kidDealRef: useRef(null),
+    missionBRef: useRef(null),
     energyref: useRef(100)
   };
 
@@ -120,14 +144,14 @@ export default function VRScence() {
   useEffect(() => {
     const next = () => {
       if (pauseRef.current) return;
-      setChatStep((s) => (s < 0 ? -1 : s === CHOICE_AT || s === FIGHT_AT ? s : STOPS.includes(s + 1) ? -1 : s + 1));
+      setChatStep((s) => (s < 0 ? -1 : HOLD.includes(s) ? s : ends(s + 1) ? -1 : s + 1));
     };
     window.addEventListener('click', next);
     return () => window.removeEventListener('click', next);
   }, []);
 
   const [energy, setEnergy] = useState(100);
-  const fighting = chatStep === FIGHT_AT;
+  const fighting = chatStep === FIGHT_AT || chatStep === FIGHT_B_AT;
 
   useEffect(() => {
     if (phase === 'day') {
@@ -176,6 +200,21 @@ export default function VRScence() {
       }
       return;
     }
+    if (v === 'kid') {
+      const d = refs.kidDealRef.current;
+      const m = refs.missionBRef.current;
+      if (m === 'failed') return;
+      if (m === 'won') setChatStep(KID_THANKS_AT);
+      else if (d === 'accepted') setChatStep(KID_WAIT_AT);
+      else setChatStep(KID_AT);
+      return;
+    }
+    if (v === 'gang') {
+      const m = refs.missionBRef.current;
+      if (refs.kidDealRef.current !== 'accepted' || m === 'won' || m === 'failed') return;
+      setChatStep(m === 'lost' ? FIGHT_B_AT : GANG_AT);
+      return;
+    }
     if (v === 'police') {
       if (POLICE.length) setChatStep(POLICE_AT);
       return;
@@ -189,9 +228,29 @@ export default function VRScence() {
     setChatStep(-1);
   };
 
+  const endFightB = (won) => {
+    refs.missionBRef.current = won ? 'won' : 'lost';
+    if (won) setItems((p) => [...p, itemKey(KID_REWARDS[Math.floor(Math.random() * KID_REWARDS.length)])]);
+    setChatStep(-1);
+  };
+
   const pick = (i) => {
     refs.dealRef.current = i === 0 ? 'accepted' : 'refused';
     setChatStep(REPLY_AT + i);
+  };
+
+  const pickKid = (i) => {
+    refs.kidDealRef.current = i === 0 ? 'accepted' : 'refused';
+    setChatStep(KID_REPLY_AT + i);
+  };
+
+  const pickGang = (i) => {
+    if (i === 0) {
+      setChatStep(FIGHT_B_AT);
+      return;
+    }
+    refs.missionBRef.current = 'failed';
+    setChatStep(-1);
   };
 
   useVRGameLoop(
@@ -292,9 +351,15 @@ export default function VRScence() {
       {/* NPC Dialogue & Choices */}
       {chatStep >= 0 && (
         chatStep === CHOICE_AT ? (
-          <NpcChoice prompt={SENTENCES[CHOICE_AT - 1]} options={OPTIONS} onPick={pick} />
+          <NpcChoice key="dealer" prompt={SENTENCES[CHOICE_AT - 1]} options={OPTIONS} onPick={pick} />
+        ) : chatStep === KID_CHOICE_AT ? (
+          <NpcChoice key="kid" prompt={SENTENCES[KID_CHOICE_AT - 1]} options={KID_OPTIONS} onPick={pickKid} />
+        ) : chatStep === GANG_CHOICE_AT ? (
+          <NpcChoice key="gang" prompt={SENTENCES[GANG_CHOICE_AT - 1]} options={GANG_OPTIONS} onPick={pickGang} />
         ) : chatStep === FIGHT_AT ? (
-          <Fight enemy="UNKNOWN A" onEnd={endFight} />
+          <Fight key="fightA" enemy="UNKNOWN A" onEnd={endFight} />
+        ) : chatStep === FIGHT_B_AT ? (
+          <Fight key="fightB" enemy="CORNER GANG" onEnd={endFightB} />
         ) : (
           <NpcChat sentence={LINES[chatStep]} />
         )

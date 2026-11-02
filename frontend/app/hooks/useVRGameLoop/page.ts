@@ -89,10 +89,10 @@ export function useVRGameLoop(refs, itemsref, setItems, pauseRef, timerRef, setP
       { x: 4.6, y: 2.6, z: 0, yaw: 180, clip: 'idle', dealer: false, cellmate: true, show: 'night' },
       { x: -25.31 , y : 0 , z : -17.69 ,yaw : 270 , clip : 'idle', patrol: { walkDistance: 8, walkSpeed: 1.2, idleTime: 3 }, dealer: true },
       { x: -12.42, y: 0, z: -25.9, yaw: 30, clip: 'idle', dealer: false, cellmate: true, show: 'day' },
-      {x : 9.27 , y : 0 , z : -11.83 , yaw :  -155 , scale : 0.9 , clip : "idle" , dealer : false , cellmate : false , show : "day"},
-      {x : 7.80 , y : 0 , z : -11.30 , yaw :-185 , scale : 0.9 , clip : "idle" , dealer : false , cellmate : false , show : "day"},
-      {x :6.51 , y : 0 , z : -12.58 , yaw :180 , scale : 0.9 , clip : "idle" , dealer : false , cellmate : false , show : "day"},
-      {x :18.71 , y : 0 , z :-6.50 , yaw :180 , scale : 0.9 , clip : "idle" , dealer : false , cellmate : false , show : "day"},
+      {x : 9.27 , y : 0 , z : -11.83 , yaw :  -155 , scale : 0.9 , clip : "idle" , dealer : false , cellmate : false , gang : true , show : "day"},
+      {x : 7.80 , y : 0 , z : -11.30 , yaw :-185 , scale : 0.9 , clip : "idle" , dealer : false , cellmate : false , gang : true , show : "day"},
+      {x :6.51 , y : 0 , z : -12.58 , yaw :180 , scale : 0.9 , clip : "idle" , dealer : false , cellmate : false , gang : true , show : "day"},
+      {x :18.71 , y : 0 , z :-6.50 , yaw :180 , scale : 0.9 , clip : "idle" , dealer : false , cellmate : false , kid : true , show : "day"},
       {x : -29.61, y : 0, z : -24.64, yaw :90, scale : 1.07, clip : "sit", dealer : false , cellmate : false , missionA : true , show : 'day'}
       ];
 
@@ -441,6 +441,16 @@ const prepareSpawnedDoor = (d) => {
 
      if (e.code === 'KeyE' && phase === 'day' && npcs.some((n) => n.isMissionA && IsHovered({ current: n.el }, NPC_HOVERDIST))) {
         setChatStep('missionA');
+        return;
+      }
+
+     if (e.code === 'KeyE' && phase === 'day' && npcs.some((n) => n.isKid && IsHovered({ current: n.el }, NPC_HOVERDIST))) {
+        setChatStep('kid');
+        return;
+      }
+
+     if (e.code === 'KeyE' && phase === 'day' && npcs.some((n) => n.isGang && IsHovered({ current: n.el }, NPC_HOVERDIST))) {
+        setChatStep('gang');
         return;
       }
 
@@ -817,6 +827,10 @@ const npcGround = (npc, dt) => {
             prompt = '[E] Talk to Cellmate';
           } else if (phase === 'day' && npcs.some((n) => n.isMissionA && IsHovered({ current: n.el }, NPC_HOVERDIST))) {
             prompt = '[E] Confront Inmate';
+          } else if (phase === 'day' && npcs.some((n) => n.isKid && IsHovered({ current: n.el }, NPC_HOVERDIST))) {
+            prompt = '[E] Talk to Inmate';
+          } else if (phase === 'day' && refs.kidDealRef.current === 'accepted' && !['won', 'failed'].includes(refs.missionBRef.current) && npcs.some((n) => n.isGang && IsHovered({ current: n.el }, NPC_HOVERDIST))) {
+            prompt = '[E] Confront Gang';
           } else if (npcs.some((n) => n.isDealer && IsHovered({ current: n.el }, NPC_HOVERDIST)) || IsHovered(npcsetref, NPC_HOVERDIST)) {
             prompt = '[E] Trade with Dealer';
           } else if (phase === 'night') {
@@ -862,10 +876,10 @@ const npcGround = (npc, dt) => {
         const scn = document.querySelector('a-scene');
         if (scn) {
           npcsSpawned = true;
-          NPC_SPAWNS.forEach((s, i) => {
-            const isLast = i === NPC_SPAWNS.length - 1; // the last spawn is the sitting NPC (idlesetref, its own clips)
-            const npc = spawnNpc(THREE, isLast ? idlesetref : chooseref, scn, s, isLast ? false : undefined);
-            if (npc) { npc.patrolCfg = s.patrol; npc.spawn = s; npc.isDealer = !!s.dealer; npc.isCellmate = !!s.cellmate; npc.isMissionA = !!s.missionA; npcs.push(npc); }
+          NPC_SPAWNS.forEach((s) => {
+            const isSit = s.clip === 'sit'; // the sitting NPC uses idlesetref (its own clips)
+            const npc = spawnNpc(THREE, isSit ? idlesetref : chooseref, scn, s, isSit ? false : undefined);
+            if (npc) { npc.patrolCfg = s.patrol; npc.spawn = s; npc.isDealer = !!s.dealer; npc.isCellmate = !!s.cellmate; npc.isMissionA = !!s.missionA; npc.isKid = !!s.kid; npc.isGang = !!s.gang; npcs.push(npc); }
           });
           pickDealer(true);
           setNpcVisibility();
