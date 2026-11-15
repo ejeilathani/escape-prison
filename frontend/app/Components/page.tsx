@@ -2,28 +2,15 @@
 import React from 'react';
 
 export default function MainComponents({
-  walkref,
-  chooseref,
-  camref,
-  landref,
-  solidbarref,
-  solidbarref1,
-  solidbarref2,
-  rasptool,
-  brokensolidref,
-  brokensolidref1,
-  roperef,
-  coverref,
-  chairref1,
-  chairref2,
-  chairref3,
-  npcpoliceref,
-  npcsetref,
-  celldoorref,
-  sleepref,
-  buildingdoorref,
-  idlesetref,
+  refs
 }: any) {
+
+   const {
+      walkref, camref, inventoryref,
+      landref, saveRef, chooseref ,solidbarref , solidbarref1 , solidbarref2 , rasptool , brokensolidref ,brokensolidref1,
+      progressfillref , alertfillref , roperef , coverref , chairref1 , chairref2 , chairref3 , NPC1pressE , npcpoliceref ,npcsetref  , celldoorref, 
+    sleepref , buildingdoorref , idlesetref ,tableref, sawmachineref , rackref , kitref , logref} = refs;
+
   return (
     <a-scene
       embedded
@@ -52,6 +39,11 @@ export default function MainComponents({
         <a-asset-item id="celldoorModel" src="/assets/Doors/movingcelldoor.glb" />
         <a-asset-item id="sleepModel" src="/assets/prisoner/sleep.glb" />
         <a-asset-item id="buildingcelldoorModel" src="/assets/Doors/outsidedoor1.glb" />
+        <a-asset-item id="tableModel" src="/assets/tools/table.glb" />
+        <a-asset-item id="sawmachineModel" src="/assets/tools/sawmachine.glb" />
+      <a-asset-item id = "rackModel" src = "/assets/tools/worn_metal_rack.glb"/>
+      <a-asset-item id="kitModel" src="/assets/tools/metal_tool_kit_box.glb"/>
+      <a-asset-item id="logModel" src="/assets/tools/log.glb"/>
       </a-assets>
 
             {/* Atmospheric skybox */}
@@ -103,6 +95,34 @@ export default function MainComponents({
         matrixAutoUpdate="false"
       ></a-entity>
 
+      {/*Saw machine*/}
+      <a-entity
+      ref =  {sawmachineref}
+      gltf-model = "#sawmachineModel"
+      visible = "false"
+      ></a-entity>
+      
+      <a-entity
+      ref =  {tableref}
+      gltf-model = "#tableModel"
+      visible = "false"
+      ></a-entity>
+
+      {/*rack*/}
+      <a-entity
+      ref = {rackref}
+      gltf-model = "#rackModel"
+      visible = "false"
+      ></a-entity>
+
+
+      {/*kit*/}
+<a-entity
+ref={kitref}
+gltf-model="#kitModel"
+visible="false"
+></a-entity>
+
       {/* Cell window bars */}
       <a-entity
         ref={solidbarref}
@@ -111,6 +131,12 @@ export default function MainComponents({
         scale="1 1 1"
         matrixAutoUpdate="false"
       ></a-entity>
+
+      {/*logs*/}
+    <a-entity
+     ref = {logref}
+     gltf-model = "#logModel"
+    ></a-entity>
 
       <a-entity
         ref={solidbarref1}
@@ -149,8 +175,9 @@ export default function MainComponents({
       <a-entity
         ref={rasptool}
         gltf-model="#raspModel"
-        position="3.4 2.6 0"
-        scale="0.0025 0.0025 0.0025"
+        position="34.00  0.7  -12.74"
+        rotation = "0 140 90"
+        scale="0.0025 0.0013 0.0025"
         matrixAutoUpdate="false"
       ></a-entity>
 

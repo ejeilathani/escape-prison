@@ -1,7 +1,7 @@
 export type Zone = 'inventory' | 'dealer' | 'resource';
 export type Trade = Record<Zone, string[]>;
 
-export type ItemId = 'razor' | 'wood' | 'tobacco' | 'shiv';
+export type ItemId = 'razor' | 'wood' | 'tobacco' | 'shiv' | 'toothpaste' | 'map';
 export type ItemDef = { id: ItemId; name: string; img: string };
 export type Cost = { id: ItemId; qty: number };
 export type Deal = { label: string; result: ItemId; cost: Cost[]; limit?: number };
@@ -12,10 +12,12 @@ export type DealerDef = { id: number; name: string; stock: ItemId[]; deals: Deal
   Empty for now: until you fill it, an item is stored as 'item:<id>'.
 ------------------------------------------------------------------*/
 export const ITEMS: Record<ItemId, ItemDef> = {
-  razor: { id: 'razor', name: 'Razor Blades', img: '' },
-  wood: { id: 'wood', name: 'Smooth Wood', img: '' },
+  razor: { id: 'razor', name: 'Razor Blades', img: '/assets/tools/razerblades.png' },
+  wood: { id: 'wood', name: 'Smooth Wood', img: '/assets/tools/smoothwood.jpg' },
   tobacco: { id: 'tobacco', name: 'Tobacco Pack', img: '/assets/tools/marlboro.png' },
-  shiv: { id: 'shiv', name: 'Homemade Shiv', img: '' },
+  shiv: { id: 'shiv', name: 'Homemade Shiv', img: '/assets/tools/shiv.png' },
+  toothpaste: { id: 'toothpaste', name: 'Toothpaste', img: '/assets/tools/toothpaste.png' },
+  map: { id: 'map', name: 'Map', img: '/assets/tools/map.jpg' },
 };
 
 /*------------------------------------------------------------------

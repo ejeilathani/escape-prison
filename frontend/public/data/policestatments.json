@@ -2,5 +2,16 @@
     "police":[
         "policeman : where are you going big guy stay back",
         "Gustave : alright"
-    ]
+    ],
+
+    "police_action" : [
+        "policeman : i hear you piece of shit im coming!",
+        "Gustave : ohh , fuck"
+    ],
+
+"police_workshop" : [
+     "policeman : you must work 30sec first then you can eat.",
+     "Gustave : alright."
+]
+
 }

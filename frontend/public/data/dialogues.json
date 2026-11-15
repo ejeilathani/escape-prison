@@ -72,6 +72,31 @@
     "Gustave : Really?",
     "kick his ass(50% Chance to Win/Lose)",
     " leave. (Fail the deal , cell mate will remember)"
-  ]
+  ],
   
+"mission C" : [
+  "unknown C: hey friend i hear you sell some smoothwoods?",
+	 " i have scrap woods for now you want to take.",
+	"yes i have smoothwoods.",
+  "sry mate, i sell all i have."
+],
+
+"final mission": [
+  "Gustave: Howdy friend, the dealer tells me you have M.",
+  "Cook: Yeah, but it's a little expensive.",
+  "Gustave: Alright, please help me. I have a really special case. Can you tell him your story...?",
+  "Cook: Alright, I need 3 smooth wood, 3 toothpaste, and 2 packs of cigs.",
+  "Gustave: Is this with a discount? (What a bastard).",
+  "Cook: Yes, I have these terms. Accept the deal.",
+  "Gustave: Take it by force.",
+  "Gustave: No, I don't have them. I'll see what I can do."
+],
+
+"unknown C answers" :[
+"unknown C : your inventory is empty you have nothing.",
+"unknown C : ok i will take that but with lower price.",
+"unknown C : ok then see you next time save some for me."
+] 
+
+
 }
