@@ -1,6 +1,6 @@
 "use client";
 
-export default function Timer({ interialtimer, phase }: { interialtimer: number; phase: "day" | "night" }) {
+export default function Timer({ interialtimer, phase }) {
   const mm = String(Math.floor(interialtimer / 60)).padStart(2, "0");
   const ss = String(interialtimer % 60).padStart(2, "0");
   const isLow = interialtimer <= 10;

@@ -1,28 +1,29 @@
-//@ts-nocheck
 'use client'
 import { useEffect, useRef, useState } from "react";
-import Menu from '@/app/Menu/page.tsx';
-import Aim from "../Components/aim/page.tsx";
-import MainComponents from "@/app/Components/page.tsx";
-import { useVRGameLoop } from "@/app/hooks/useVRGameLoop/page.ts";
-import Timer from "@/app/hooks/timer/page.tsx";
-import Thermometer from "@/app/Components/thermometer/page.tsx";
-import NpcChat from "../Components/chatnpc/page.tsx";
-import Dealer from "../Components/dealer/page.tsx";
+import Menu from '@/app/Menu/page.jsx';
+import Aim from "../Components/aim/page.jsx";
+import MainComponents from "@/app/Components/page.jsx";
+import { useVRGameLoop } from "@/app/hooks/useVRGameLoop/page.js";
+import Timer from "@/app/hooks/timer/page.jsx";
+import Thermometer from "@/app/Components/thermometer/page.jsx";
+import NpcChat from "../Components/chatnpc/page.jsx";
+import Dealer from "../Components/dealer/page.jsx";
 import { getDealer, initialStock, itemKey, countOf } from "@/app/utils/dealer/page";
-import Intro from "../Components/intro/page.tsx";
-import NpcChoice from "../Components/chatchoice/page.tsx";
-import Fight from "../Components/fight/page.tsx";
-import MapView from "../Components/mapview/page.tsx";
+import Intro from "../Components/intro/page.jsx";
+import NpcChoice from "../Components/chatchoice/page.jsx";
+import Fight from "../Components/fight/page.jsx";
+import MapView from "../Components/mapview/page.jsx";
 import DIALOGUES from "@/public/data/dialogues.json";
 import POLICE_JSON from "@/public/data/policestatments.json";
-import Energy from "../Components/energy/page.tsx";
+import Energy from "../Components/energy/page.jsx";
+import { Multiuserefnull } from "multi-useref";
+import EditMode from "../Components/editmode/page.jsx";
 
 const { intro: INTRO, night1: NIGHT1, morning1: MORNING1, night2: NIGHT2 } = DIALOGUES;
-const stripNote = (t: string) => t.replace(/\s*\(random item\)/gi, '');
+const stripNote = (t) => t.replace(/\s*\(random item\)/gi, '');
 const KID = (DIALOGUES.morning2 ?? []).map(stripNote);
 const GANG = DIALOGUES.morning3 ?? [];
-const MISSION_C_ANSWERS = (DIALOGUES['unknown C answers'] ?? []).map((t: string) => t.trim());
+const MISSION_C_ANSWERS = (DIALOGUES['unknown C answers'] ?? []).map((t) => t.trim());
 const MISSION_C = DIALOGUES['mission C'] ?? [];
 const MISSION_A = DIALOGUES['mission A'] ?? [];
 const FINAL = DIALOGUES['final mission'] ?? [];
@@ -30,6 +31,7 @@ const MAP_KEY = itemKey('map');
 const POLICE = POLICE_JSON.police ?? [];
 const POLICE_ACTION = POLICE_JSON.police_action ?? [];
 const POLICE_WORKSHOP = POLICE_JSON.police_workshop ?? [];
+const POLICE_AFTER_LEAVE = POLICE_JSON.police_after_leave ?? [];
 const SENTENCES = [
   ...INTRO,
   ...NIGHT1,
@@ -38,6 +40,7 @@ const SENTENCES = [
   ...POLICE,
   ...POLICE_ACTION,
   ...POLICE_WORKSHOP,
+  ...POLICE_AFTER_LEAVE,
   ...KID,
   ...GANG,
   ...MISSION_C,
@@ -50,7 +53,8 @@ const NIGHT2_AT = MORNING1_AT + MORNING1.length;
 const POLICE_AT = NIGHT2_AT + NIGHT2.length;
 const POLICE_ACTION_AT = POLICE_AT + POLICE.length;
 const POLICE_WORKSHOP_AT = POLICE_ACTION_AT + POLICE_ACTION.length;
-const KID_AT = POLICE_WORKSHOP_AT + POLICE_WORKSHOP.length;
+const POLICE_AFTER_LEAVE_AT = POLICE_WORKSHOP_AT + POLICE_WORKSHOP.length;
+const KID_AT = POLICE_AFTER_LEAVE_AT + POLICE_AFTER_LEAVE.length;
 const GANG_AT = KID_AT + KID.length;
 const MISSION_C_AT = GANG_AT + GANG.length;
 const MISSION_A_AT = MISSION_C_AT + MISSION_C.length;
@@ -60,8 +64,8 @@ const MISSION_A_END = MISSION_A_AT + MISSION_A.length;
 const FINAL_AT = MISSION_A_END;
 const FINAL_END = FINAL_AT + FINAL.length;
 const FINAL_CHOICE_AT = FINAL_END - 2;
-const FINAL_COST = [{ id: 'wood', qty: 3 }, { id: 'toothpaste', qty: 3 }, { id: 'tobacco', qty: 2 }] as const;
-const stripSpeaker = (t: string) => t.replace(/^[^:]+:\s*/, '').trim();
+const FINAL_COST = [{ id: 'wood', qty: 3 }, { id: 'toothpaste', qty: 3 }, { id: 'tobacco', qty: 2 }] ;
+const stripSpeaker = (t) => t.replace(/^[^:]+:\s*/, '').trim();
 const FINAL_FORCE = stripSpeaker(FINAL[FINAL.length - 2] ?? '');
 const FINAL_LEAVE = stripSpeaker(FINAL[FINAL.length - 1] ?? '');
 const FINAL_PAY = 'Accept the deal.';
@@ -110,10 +114,11 @@ const STOPS = [
   MISSION_A_AT,
   MISSION_A_END,
   FINAL_END,
-  POLICE_ACTION_AT + POLICE_ACTION.length,
+   POLICE_ACTION_AT + POLICE_ACTION.length,
+  POLICE_AFTER_LEAVE_AT,
 ];
-const ends = (n: number) => STOPS.includes(n) || n > REPLY_AT;
-const KID_REWARDS = ['razor', 'wood', 'tobacco'] as const;
+const ends = (n) => STOPS.includes(n) || n > REPLY_AT;
+const KID_REWARDS = ['razor', 'wood', 'tobacco'] ;
 const FIGHT_ENERGY = 70;
 
 const ENV = {
@@ -136,59 +141,18 @@ const ENV = {
 };
 
 export default function VRScence() {
-  const refs = {
-    walkref: useRef(null),
-    camref: useRef(null),
-    inventoryref: useRef(null),
-    keyref: useRef(null),
-    landref: useRef(null),
-    saveRef: useRef(null),
-    chooseref: useRef(null),
-    solidbarref: useRef(null),
-    solidbarref1: useRef(null),
-    solidbarref2: useRef(null),
-    rasptool: useRef(null),
-    brokensolidref: useRef(null),
-    brokensolidref1: useRef(null),
-    progressfillref: useRef(null),
-    alertfillref: useRef(null),
-    roperef: useRef(null),
-    coverref: useRef(null),
-    chairref1: useRef(null),
-    chairref2: useRef(null),
-    chairref3: useRef(null),
-    npcref: useRef(null),
-    NPC1pressE: useRef(false),
-    npcpoliceref: useRef(null),
-    npcsetref: useRef(null),
-    celldoorref: useRef(null),
-    sleepref: useRef(null),
-    buildingdoorref: useRef(null),
-    idlesetref: useRef(null),
-    dealRef: useRef(null),
-    missionRef: useRef(null),
-    kidDealRef: useRef(null),
-    missionBRef: useRef(null),
-    missionCRef: useRef<string|null>(null),
-    missionFinalRef: useRef<string|null>(null),
-    energyref: useRef(100),
-    tableref: useRef(null),
-    sawmachineref: useRef(null),
-    rackref : useRef(null),
-    kitref : useRef(null),
-    logref : useRef(null),
-    onBarBroken: (bar: string) => {
-      lastActionsRef.current.push(bar);
-    },
-  };
+const refs = Multiuserefnull({ NPC1pressE: false, energyref: 100 });
+refs.onBarBroken = (bar) => {
+  lastActionsRef.current.push(bar);
+};
 
-  const lastActionsRef = useRef<string[]>([]);
+  const lastActionsRef = useRef([]);
   const [loading, setLoading] = useState(true);
   const [intro, setIntro] = useState(true);
   const [pause, setPause] = useState(false);
   const pauseRef = useRef(false);
   const [interialtimer, setinterialtimer] = useState(60);
-  const [phase, setPhase] = useState<'day' | 'night'>('night');
+  const [phase, setPhase] = useState('night');
   const timerRef = useRef(null);
 
   useEffect(() => {
@@ -202,7 +166,7 @@ export default function VRScence() {
     return () => clearTimeout(timer);
   }, []);
 
-  const [items, setItems] = useState<string[]>([]);
+  const [items, setItems] = useState([]);
   const itemsref = useRef([]);
   itemsref.current = items;
 
@@ -212,7 +176,7 @@ export default function VRScence() {
   const [interactPrompt, setInteractPrompt] = useState('');
   refs.NPC1pressE.current = chatStep >= 0 || npcList || mapOpen;
 
-  const [dealerStock, setDealerStock] = useState<string[]>(() => initialStock(getDealer(1)));
+  const [dealerStock, setDealerStock] = useState(() => initialStock(getDealer(1)));
 
   useEffect(() => {
     const next = () => {
@@ -230,7 +194,7 @@ export default function VRScence() {
   }, []);
 
   /* ---------- inventory: hold G + press the slot number to use an item ---------- */
-  const activateItem = (key: string) => {
+  const activateItem = (key) => {
     if (refs.NPC1pressE.current) return;
     if (key === MAP_KEY) {
       setMapOpen(true);
@@ -248,7 +212,7 @@ export default function VRScence() {
   };
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
+    const onKey = (e) => {
       const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
       if (!m || e.repeat || refs.NPC1pressE.current) return;
       if (refs.inventoryref.current?.style.display !== 'grid') return;
@@ -342,6 +306,11 @@ const missionBLocked = () => refs.missionRef.current !== 'won';
       return;
     }
 
+    if (v === 'police_after_leave') {
+  if (POLICE_AFTER_LEAVE.length) setChatStep(POLICE_AFTER_LEAVE_AT);
+  return;
+}
+
        if (v === 'missionC') {
       if (refs.missionRef.current !== 'won') return;
       if (refs.missionCRef.current === 'won') {
@@ -361,12 +330,12 @@ const missionBLocked = () => refs.missionRef.current !== 'won';
   };
 
   // Called by the game loop when alertLevel hits 100
-  const onPoliceAction = ({ progress_firstbar, progress_secondbar, resetBar1, resetBar2 }: {
-    progress_firstbar: React.MutableRefObject<number>;
-    progress_secondbar: React.MutableRefObject<number>;
-    resetBar1: () => void;
-    resetBar2: () => void;
-  }) => {
+  const onPoliceAction = ({ progress_firstbar, progress_secondbar, resetBar1, resetBar2 }
+
+
+
+
+) => {
     // Show police_action dialogue
     if (POLICE_ACTION.length) setChatStep(POLICE_ACTION_AT);
     else setChatStep(POLICE_AT);
@@ -447,7 +416,7 @@ const missionBLocked = () => refs.missionRef.current !== 'won';
     setChatStep(-1);
   };
 
-const pickMissionC = (i: number) => {
+const pickMissionC = (i) => {
   const wood = itemKey('wood');
   let answer = 2;
 
@@ -672,6 +641,8 @@ const pickMissionC = (i: number) => {
           <div className="loading-hint">PREPARING ESCAPE...</div>
         </div>
       )}
+
+{<EditMode />}
     </div>
-  );
+);
 }

@@ -1,17 +1,17 @@
-export type Zone = 'inventory' | 'dealer' | 'resource';
-export type Trade = Record<Zone, string[]>;
+ 
 
-export type ItemId = 'razor' | 'wood' | 'tobacco' | 'shiv' | 'toothpaste' | 'map';
-export type ItemDef = { id: ItemId; name: string; img: string };
-export type Cost = { id: ItemId; qty: number };
-export type Deal = { label: string; result: ItemId; cost: Cost[]; limit?: number };
-export type DealerDef = { id: number; name: string; stock: ItemId[]; deals: Deal[] };
+
+
+
+
+
+
 
 /*------------------------------------------------------------------
   ITEMS - img = the SAME string you push into the user items list (`items`).
   Empty for now: until you fill it, an item is stored as 'item:<id>'.
 ------------------------------------------------------------------*/
-export const ITEMS: Record<ItemId, ItemDef> = {
+export const ITEMS = {
   razor: { id: 'razor', name: 'Razor Blades', img: '/assets/tools/razerblades.png' },
   wood: { id: 'wood', name: 'Smooth Wood', img: '/assets/tools/smoothwood.jpg' },
   tobacco: { id: 'tobacco', name: 'Tobacco Pack', img: '/assets/tools/marlboro.png' },
@@ -23,7 +23,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
 /*------------------------------------------------------------------
   DEALERS - stock = what the dealer holds at the start, deals = what he sells
 ------------------------------------------------------------------*/
-export const DEALERS: DealerDef[] = [
+export const DEALERS = [
   {
     id: 1,
     name: 'Dealer',
@@ -43,24 +43,24 @@ export const DEALERS: DealerDef[] = [
   },
 ];
 
-export const getDealer = (id: number): DealerDef => DEALERS.find((d) => d.id === id) ?? DEALERS[0];
+export const getDealer = (id) => DEALERS.find((d) => d.id === id) ?? DEALERS[0];
 
 /* the string that represents an item inside the inventory / dealer / resource lists */
-export const itemKey = (id: ItemId): string => ITEMS[id].img || `item:${id}`;
+export const itemKey = (id) => ITEMS[id].img || `item:${id}`;
 
-export const initialStock = (dealer: DealerDef): string[] => dealer.stock.map(itemKey);
+export const initialStock = (dealer) => dealer.stock.map(itemKey);
 
-export const countOf = (list: string[], key: string): number =>
+export const countOf = (list, key) =>
   list.reduce((n, k) => (k === key ? n + 1 : n), 0);
 
-export const groupItems = (list: string[]): [string, number][] => {
-  const m = new Map<string, number>();
+export const groupItems = (list) => {
+  const m = new Map();
   list.forEach((k) => m.set(k, (m.get(k) ?? 0) + 1));
   return Array.from(m.entries());
 };
 
 /* name + image for any key (catalog item, placeholder, or a plain image path like /assets/tools/rasp.png) */
-export const describeItem = (key: string): { name: string; img: string } => {
+export const describeItem = (key) => {
   const def = Object.values(ITEMS).find((d) => itemKey(d.id) === key);
   if (def) return { name: def.name, img: def.img };
   const isPath = key.includes('/');
@@ -73,7 +73,7 @@ export const describeItem = (key: string): { name: string; img: string } => {
     'inventory' (player items), 'dealer' (dealer shop stock), 'resource' (items put up to pay)
   Returns a new Trade (nothing is mutated). Returns the same Trade if the item is not in `from`.
 ------------------------------------------------------------------*/
-export const moveItem = (trade: Trade, from: Zone, to: Zone, key: string): Trade => {
+export const moveItem = (trade, from, to, key) => {
   const i = trade[from].indexOf(key);
   if (from === to || i < 0) return trade;
   const source = trade[from].slice();
@@ -82,11 +82,11 @@ export const moveItem = (trade: Trade, from: Zone, to: Zone, key: string): Trade
 };
 
 /* the player already holds as many copies of the result as the deal allows */
-export const isMaxed = (trade: Trade, deal: Deal): boolean =>
+export const isMaxed = (trade, deal) =>
   deal.limit !== undefined && countOf(trade.inventory, itemKey(deal.result)) >= deal.limit;
 
 /* not maxed + enough resource staged + the dealer still has the result in stock */
-export const canBuy = (trade: Trade, deal: Deal): boolean =>
+export const canBuy = (trade, deal) =>
   !isMaxed(trade, deal) &&
   countOf(trade.dealer, itemKey(deal.result)) > 0 &&
   deal.cost.every(({ id, qty }) => countOf(trade.resource, itemKey(id)) >= qty);
@@ -94,7 +94,7 @@ export const canBuy = (trade: Trade, deal: Deal): boolean =>
   buy - resource -> dealer (payment), then dealer -> inventory (the result)
   Returns the new Trade, or null if the deal can not be bought yet.
 ------------------------------------------------------------------*/
-export const buy = (trade: Trade, deal: Deal): Trade | null => {
+export const buy = (trade, deal) => {
   if (!canBuy(trade, deal)) return null;
   let next = trade;
   deal.cost.forEach(({ id, qty }) => {
@@ -102,4 +102,3 @@ export const buy = (trade: Trade, deal: Deal): Trade | null => {
   });
   return moveItem(next, 'dealer', 'inventory', itemKey(deal.result));
 };
-

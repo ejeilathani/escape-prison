@@ -1,6 +1,6 @@
 'use client';
 
-export default function Energy({ energy, canSkip }: { energy: number; canSkip: boolean }) {
+export default function Energy({ energy, canSkip }) {
   const isLow = energy <= 30;
   const barColor = isLow
     ? 'linear-gradient(90deg, #e74c3c, #c0392b)'

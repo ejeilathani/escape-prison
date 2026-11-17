@@ -1,4 +1,3 @@
-//@ts-nocheck
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 /*------------------------------------------------------------------

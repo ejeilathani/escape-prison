@@ -1,4 +1,4 @@
-export default function Thermometer({ fillref, color, label, left }: any) {
+export default function Thermometer({ fillref, color, label, left }) {
   return (
     <div style={{
       position: 'absolute', top: 100, left,

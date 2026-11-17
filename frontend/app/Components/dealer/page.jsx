@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties, Dispatch, SetStateAction } from 'react';
+
 import {
   buy,
   canBuy,
@@ -11,18 +11,18 @@ import {
   itemKey,
   moveItem,
 } from '@/app/utils/dealer/page';
-import type { Deal, Trade, Zone } from '@/app/utils/dealer/page';
 
-type DealerProps = {
-  dealerId: number;
-  items: string[];
-  setItems: Dispatch<SetStateAction<string[]>>;
-  stock: string[];
-  setStock: Dispatch<SetStateAction<string[]>>;
-  onClose: () => void;
-};
 
-const rootStyle: CSSProperties = {
+
+
+
+
+
+
+
+
+
+const rootStyle = {
   display: 'flex',
   gap: 16,
   padding: 24,
@@ -40,7 +40,7 @@ const rootStyle: CSSProperties = {
   boxSizing: 'border-box',
 };
 
-const colStyle = (grow: number): CSSProperties => ({
+const colStyle = (grow) => ({
   flex: grow,
   minWidth: 0,
   overflowY: 'auto',
@@ -50,9 +50,9 @@ const colStyle = (grow: number): CSSProperties => ({
   paddingRight: 4,
 });
 
-const gridStyle: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 8 };
+const gridStyle = { display: 'flex', flexWrap: 'wrap', gap: 8 };
 
-const headStyle: CSSProperties = {
+const headStyle = {
   fontSize: 13,
   fontWeight: 700,
   letterSpacing: '0.14em',
@@ -65,7 +65,7 @@ const headStyle: CSSProperties = {
   justifyContent: 'space-between',
 };
 
-const dealStyle: CSSProperties = {
+const dealStyle = {
   border: '1px solid rgba(255, 255, 255, 0.1)',
   background: 'rgba(255, 255, 255, 0.02)',
   borderRadius: 10,
@@ -83,13 +83,13 @@ function Tile({
   ok,
   small,
   onClick,
-}: {
-  item: string;
-  badge?: string;
-  ok?: boolean;
-  small?: boolean;
-  onClick?: () => void;
-}) {
+}
+
+
+
+
+
+) {
   const { name, img } = describeItem(item);
   const box = small ? 58 : 80;
   const pic = small ? 28 : 42;
@@ -143,11 +143,11 @@ function Tile({
   );
 }
 
-export default function Dealer({ dealerId, items, setItems, stock, setStock, onClose }: DealerProps) {
+export default function Dealer({ dealerId, items, setItems, stock, setStock, onClose }) {
   const dealer = getDealer(dealerId);
-  const [resource, setResource] = useState<string[]>([]);
+  const [resource, setResource] = useState([]);
 
-  const resourceRef = useRef<string[]>([]);
+  const resourceRef = useRef([]);
   resourceRef.current = resource;
   useEffect(
     () => () => {
@@ -156,17 +156,17 @@ export default function Dealer({ dealerId, items, setItems, stock, setStock, onC
     [setItems],
   );
 
-  const trade: Trade = { inventory: items, dealer: stock, resource };
+  const trade = { inventory: items, dealer: stock, resource };
 
-  const apply = (next: Trade) => {
+  const apply = (next) => {
     setItems(next.inventory);
     setStock(next.dealer);
     setResource(next.resource);
   };
 
-  const move = (from: Zone, to: Zone, key: string) => apply(moveItem(trade, from, to, key));
+  const move = (from, to, key) => apply(moveItem(trade, from, to, key));
 
-  const onBuy = (deal: Deal) => {
+  const onBuy = (deal) => {
     const next = buy(trade, deal);
     if (next) apply(next);
   };

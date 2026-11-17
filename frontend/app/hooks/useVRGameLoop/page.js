@@ -1,12 +1,11 @@
-//@ts-nocheck
 'use client'
 import {useEffect ,useRef} from "react";
 import {
-  wallslimiter,
-  NpcMovement,
+
+
   GravityAndWithJump,
-  isPlayerInNpcFOV,
-  hasLineOfSight,
+
+
   MoveCollide,
   setupSubclips,
   setAnimation,
@@ -33,7 +32,7 @@ export function useVRGameLoop(refs, itemsref, setItems, pauseRef, timerRef, setP
       walkref, camref, inventoryref,
       landref, saveRef, chooseref ,solidbarref , solidbarref1 , solidbarref2 , rasptool , brokensolidref ,brokensolidref1,
       progressfillref , alertfillref , roperef , coverref , chairref1 , chairref2 , chairref3 , NPC1pressE , npcpoliceref ,npcsetref  , celldoorref, 
-    sleepref , buildingdoorref , idlesetref ,tableref, sawmachineref , kitref , rackref , logref} = refs;
+    sleepref , buildingdoorref , idlesetref ,tableref, sawmachineref , kitref , rackref , logref , idleprisonerref , idlepoliceref , stoveref , spaghettiref  ,unknowncanref , tomatoref ,beansref , checkencanref} = refs;
 
     
     const footstepSounds = [
@@ -98,7 +97,7 @@ export function useVRGameLoop(refs, itemsref, setItems, pauseRef, timerRef, setP
       {x :18.71 , y : 0 , z :-6.50 , yaw :180 , scale : 0.9 , clip : "idle" , dealer : false , cellmate : false , kid : true , show : "day"},
       {x :16.30 , y : 0 , z :-34.82 , yaw :0 , scale : 0.9 , clip : "idle" , dealer : false , cellmate : false , kid : false , missionC : true , show : "day"},
       {x : -29.61, y : 0, z : -24.64, yaw :90, scale : 1.07, clip : "sit", dealer : false , cellmate : false , missionA : true , show : 'day'},
-        {x : 37.42, y : 0, z : -34.42, yaw : -45, scale : 0.9, clip : "idle", dealer : false , cellmate : false , missionFinal : true , show : 'day'}
+      {x : 37.42, y : 0, z : -34.42, yaw : -45, scale : 0.9, clip : "idle", dealer : false , cellmate : false , missionFinal : true , show : 'day'},
       ];
 
     let policeSpawned = false;
@@ -129,7 +128,9 @@ let searchT = 0;
 let searchCool = 0;
 const WORK_SKIP = 30;  
 let worked = false; 
-
+let searchedOk = false;
+let leftWorkshop = false;
+let insideDx = 0, insideDz = 0;
 
     const doors = [];
     let doorsSpawned = false;
@@ -162,6 +163,21 @@ const PROP_SPAWNS = [
   { x: 34.09, y: 0, z: -12.65, yaw:-42, scale: 1.2, src: 'rack' },
   { x: 34.09, y: 0.5, z: -12.65, yaw:-42, scale: 0.7, src: 'toolkit' },
    { x: 37.32, y: 0, z:-7.69, yaw:50, scale: 0.5, src: 'log' },
+    { x:34.8, y: 0, z: -37, yaw:37.7, scale: 1, src: 'stove' },   
+  { x: 27.72, y: 0, z: -31.3, yaw:35, scale: 1.2, src: 'rack' },
+  { x: 27.52, y: 1.1, z: -31.1, yaw: -145, scale: 0.045, src: 'tomato' },
+{ x: 27.52, y: 0.5, z: -31.2, yaw: 35, scale: 0.05, src: 'spaghetti' },
+{ x: 27.97, y: 0.52, z: -31.5, yaw: 35, scale: 0.05, src: 'unknowncan' },
+{ x: 28, y: 1.11, z: -31.4, yaw: 35, scale: 0.035, src: 'beans' },
+{ x: 27.52, y: 1.7, z: -31.1, yaw: 35, scale: 0.8, src: 'checken' },
+{ x: 28, y: 1.7, z: -31.4, yaw: 35, scale: 0.8, src: 'checken' },
+{ x: 26.52, y: 0, z: -30.4, yaw:35, scale: 1.2, src: 'rack' },
+{ x: 26.32, y: 1.1, z: -30.2, yaw: -145, scale: 0.045, src: 'tomato' },
+{ x: 26.8, y: 1.11, z: -30.45, yaw: 35, scale: 0.035, src: 'beans' },
+{ x: 26.27, y: 0.5, z: -30.25, yaw: 35, scale: 0.05, src: 'spaghetti' },
+{ x: 26.77, y: 0.52, z: -30.55, yaw: 35, scale: 0.05, src: 'unknowncan' },
+{ x: 26.82, y: 1.7, z: -30.5, yaw: 35, scale: 0.8, src: 'checken' },
+{ x: 26.37, y: 1.7, z: -30.15, yaw: 35, scale: 0.8, src: 'checken' },
    ];
 
    const sleepernpcs = [];
@@ -279,6 +295,8 @@ const startNight = () => {
 
 const startDay = () => {
   worked = false;
+searchedOk = false;
+leftWorkshop = false;
   phase = 'day';
   phaseT = DAY_TIME;
   shownSec = DAY_TIME;
@@ -968,13 +986,15 @@ const npcGround = (npc, dt) => {
         policeReady = true;
       }
 
-      if (policeReady && !policeSpawned) {
+     if (policeReady && !policeSpawned && idlepoliceref?.current?.getObject3D('mesh')) {
         const scn = document.querySelector('a-scene');
         if (scn) {
           policeSpawned = true;
             POLICE_SPAWNS.forEach((s, i) => {
-            const npc = spawnNpc(THREE, npcpoliceref, scn, s, POLICE_RANGES);
-            if (npc) { npc.nightOnly = true; npc.policeIdx = i; npcs.push(npc); }
+            const npc = s.patrol
+          ? spawnNpc(THREE, npcpoliceref, scn, s, POLICE_RANGES)
+          : spawnNpc(THREE, idlepoliceref, scn, s, false);
+          if (npc) { npc.nightOnly = true; npc.policeIdx = i; npcs.push(npc); }
             
             if (npc) setTimeout(() => {
               npc.el.object3D.updateMatrixWorld(true);
@@ -983,20 +1003,21 @@ const npcGround = (npc, dt) => {
             }, 2000);
           });
 
-          SEARCH_SPAWNS.forEach((s) => {
-  const npc = spawnNpc(THREE, npcpoliceref, scn, s, POLICE_RANGES);
-  if (npc) { npc.isSearcher = true; npcs.push(npc); }
-});
+         SEARCH_SPAWNS.forEach((s) => {
+            const npc = spawnNpc(THREE, idlepoliceref, scn, s, false);
+            if (npc) { npc.isSearcher = true; npcs.push(npc); }
+          });
         }
       }
 
-            if (clipsReady && !npcsSpawned && idlesetref?.current?.getObject3D('mesh')) {
-        const scn = document.querySelector('a-scene');
-        if (scn) {
-          npcsSpawned = true;
-          NPC_SPAWNS.forEach((s) => {
-            const isSit = s.clip === 'sit'; // the sitting NPC uses idlesetref (its own clips)
-            const npc = spawnNpc(THREE, isSit ? idlesetref : chooseref, scn, s, isSit ? false : undefined);
+            if (clipsReady && !npcsSpawned && idlesetref?.current?.getObject3D('mesh') && idleprisonerref?.current?.getObject3D('mesh')) {
+  const scn = document.querySelector('a-scene');
+  if (scn) {
+    npcsSpawned = true;
+    NPC_SPAWNS.forEach((s) => {
+      const isSit = s.clip === 'sit';
+      const useIdle = !isSit && !s.patrol;
+      const npc = spawnNpc(THREE, isSit ? idlesetref : useIdle ? idleprisonerref : chooseref, scn, s, (isSit || useIdle) ? false : undefined);
            if (npc) {
           npc.patrolCfg = s.patrol;
           npc.spawn = s;
@@ -1073,7 +1094,7 @@ if (!propsSpawned && [tableref, sawmachineref, rackref , kitref].every((r) => r?
   const scn = document.querySelector('a-scene');
   if (scn) {
     propsSpawned = true;
-    const SRC = { table: tableref, saw: sawmachineref, rack: rackref  , toolkit  : kitref , log : logref};
+    const SRC = { table: tableref, saw: sawmachineref, rack: rackref  , toolkit  : kitref , log : logref , stove : stoveref ,tomato: tomatoref, spaghetti: spaghettiref, unknowncan: unknowncanref , beans : beansref , checken : checkencanref};
     PROP_SPAWNS.forEach((s) => {
       const p = spawnDoor(THREE, SRC[s.src] ?? tableref, scn, s);
       if (p) { prepareSpawnedDoor(p); if (s.src === 'saw') p.isSaw = true; props.push(p); }
@@ -1179,15 +1200,17 @@ if (!propsSpawned && [tableref, sawmachineref, rackref , kitref].every((r) => r?
       }
 
 
-     if (searchT > 0) {
+ if (searchT > 0) {
   searchT -= dt;
   if (searchT <= 0) {
     searchCool = SEARCH_COOLDOWN;
     const caught = Object.keys(SEARCH_CHANCE).some((u) => itemsref.current.includes(u) && Math.random() < SEARCH_CHANCE[u]);
-    if (caught && PRISON_SPAWN){
-  respawnPlayer(PRISON_SPAWN);
-  DOOR_SPAWNS[0].yaw = -40;
-  rebuildCellDoor();
+    if (caught && PRISON_SPAWN) {
+      respawnPlayer(PRISON_SPAWN);
+      DOOR_SPAWNS[0].yaw = -40;
+      rebuildCellDoor();
+    } else {
+      searchedOk = true;
     }
   }
 } else {
@@ -1200,16 +1223,21 @@ if (!propsSpawned && [tableref, sawmachineref, rackref , kitref].every((r) => r?
       const q = n.el.object3D.position;
       const dx = pp.x - q.x;
       const dz = pp.z - q.z;
-      if (Math.abs(dx) >= POLICE_DIST || Math.abs(dz) >= POLICE_DIST || Math.abs(pp.y - q.y) >= 2) continue;
-      if (worked) {
-        if (searchCool <= 0) searchT = SEARCH_TIME;
-      } else {
+      if (Math.abs(dx) >= POLICE_DIST || Math.abs(dz) >= POLICE_DIST || Math.abs(pp.y - q.y) >= 2) {
+        if (searchedOk && !leftWorkshop && dx * insideDx + dz * insideDz < 0) leftWorkshop = true;
+        continue;
+      }
+      if (leftWorkshop || !worked) {
         if (Math.abs(dx) >= Math.abs(dz)) pp.x = q.x + (Math.sign(dx) || 1) * (POLICE_DIST + 0.001);
         else pp.z = q.z + (Math.sign(dz) || 1) * (POLICE_DIST + 0.001);
         playerPhysics.nx = pp.x;
         playerPhysics.nz = pp.z;
         nx0 = Infinity;
-        if (policeCool <= 0) { policeCool = 3; setChatStep('police_workshop'); }
+        if (policeCool <= 0) { policeCool = 3; setChatStep(leftWorkshop ? 'police_after_leave' : 'police_workshop'); }
+      } else if (searchCool <= 0) {
+        searchT = SEARCH_TIME;
+        insideDx = dx;
+        insideDz = dz;
       }
     }
   }

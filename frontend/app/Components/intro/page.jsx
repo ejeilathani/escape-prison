@@ -16,12 +16,12 @@ const OUT = 1500;       // final fade out of the whole intro
   step 2 : video plays (it is already preloaded, so no stutter)
   step 3 : whole intro fades out, then onDone()
 */
-export default function Intro({ onDone }: { onDone: () => void }) {
+export default function Intro({ onDone }) {
   const [step, setStep] = useState(0);
   const done = useRef(onDone);
   done.current = onDone;
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const timers = useRef<number[]>([]);
+  const videoRef = useRef(null);
+  const timers = useRef([]);
   const called = useRef(false);
 
   const callDone = () => {

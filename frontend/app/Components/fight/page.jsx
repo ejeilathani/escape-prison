@@ -21,11 +21,11 @@ const ORANGE = '#ff6a00';
 const RED = '#e74c3c';
 const GREEN = '#2ecc71';
 
-const Bar = ({ label, value, align, color }: { label: string; value: number; align: 'left' | 'right'; color: string }) => (
+const Bar = ({ label, value, align, color }) => (
   <div style={{ width: '40%' }}>
     <div style={{
       textAlign: align, marginBottom: 6,
-      fontSize: 13, letterSpacing: '0.15em', textTransform: 'uppercase' as const,
+      fontSize: 13, letterSpacing: '0.15em', textTransform: 'uppercase' ,
       color: 'rgba(255,255,255,0.6)',
       fontFamily: "Consolas, 'Courier New', monospace",
     }}>{label}</div>
@@ -54,8 +54,8 @@ const Bar = ({ label, value, align, color }: { label: string; value: number; ali
   </div>
 );
 
-export default function Fight({ enemy, onEnd }: { enemy: string; onEnd: (won: boolean) => void }) {
-  const [, force] = useReducer((x: number) => x + 1, 0);
+export default function Fight({ enemy, onEnd }) {
+  const [, force] = useReducer((x) => x + 1, 0);
   const end = useRef(onEnd);
   end.current = onEnd;
   const g = useRef({
@@ -66,13 +66,13 @@ export default function Fight({ enemy, onEnd }: { enemy: string; onEnd: (won: bo
   useEffect(() => {
     const s = g.current;
 
-    const next = (now: number) => {
+    const next = (now) => {
       let d = Math.floor(Math.random() * DIRS.length);
       if (d === s.dir) d = (d + 1 + Math.floor(Math.random() * (DIRS.length - 1))) % DIRS.length;
       s.dir = d; s.phase = 'prompt'; s.at = now; s.msg = '';
     };
 
-    const resolve = (hit: boolean, now: number) => {
+    const resolve = (hit, now) => {
       if (hit) {
         const left = 1 - (now - s.at) / s.limit;
         s.ehp = Math.max(0, s.ehp - HIT - Math.round(left * HIT_BONUS));
@@ -89,7 +89,7 @@ export default function Fight({ enemy, onEnd }: { enemy: string; onEnd: (won: bo
       else s.phase = 'gap';
     };
 
-    const key = (e: KeyboardEvent) => {
+    const key = (e) => {
       const arrow = e.code.startsWith('Arrow');
       if (arrow) e.preventDefault();
       if (e.repeat) return;

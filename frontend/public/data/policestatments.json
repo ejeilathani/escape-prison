@@ -12,6 +12,10 @@
 "police_workshop" : [
      "policeman : you must work 30sec first then you can eat.",
      "Gustave : alright."
-]
+],
 
+"police_after_leave" :[
+    "policeman : you cant go in there again.",
+    "Gustave : alright."
+] 
 }

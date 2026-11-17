@@ -1,13 +1,13 @@
 'use client';
 import { useEffect, useRef } from 'react';
 
-export default function NpcChoice({ prompt, options, onPick }: { prompt: string; options: string[]; onPick: (i: number) => void }) {
+export default function NpcChoice({ prompt, options, onPick }) {
   const pick = useRef(onPick);
   pick.current = onPick;
 
   useEffect(() => {
     if (document.pointerLockElement) document.exitPointerLock();
-    const key = (e: KeyboardEvent) => {
+    const key = (e) => {
       if (e.code === 'Digit1' || e.code === 'Numpad1') pick.current(0);
       else if (e.code === 'Digit2' || e.code === 'Numpad2') pick.current(1);
       else if (e.code === 'Digit3' || e.code === 'Numpad3') pick.current(2);

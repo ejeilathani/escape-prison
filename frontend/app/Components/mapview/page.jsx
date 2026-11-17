@@ -1,14 +1,14 @@
 'use client';
 import { useEffect, useRef } from 'react';
 
-export default function MapView({ onClose }: { onClose: () => void }) {
+export default function MapView({ onClose }) {
   const close = useRef(onClose);
   close.current = onClose;
 
   useEffect(() => {
     if (document.pointerLockElement) document.exitPointerLock();
     // Esc closes the map only (it does not open the pause menu)
-    const key = (e: KeyboardEvent) => {
+    const key = (e) => {
       if (e.code !== 'Escape') return;
       e.preventDefault();
       e.stopImmediatePropagation();

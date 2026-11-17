@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-export default function NpcChat({ sentence }: { sentence: string }) {
+export default function NpcChat({ sentence }) {
   const [displayed, setDisplayed] = useState('');
   const [done, setDone] = useState(false);
 

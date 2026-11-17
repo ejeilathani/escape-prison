@@ -1,5 +1,5 @@
 export default function Aim() {
-  const line = (style: React.CSSProperties) => (
+  const line = (style) => (
     <div style={{
       position: 'absolute',
       background: 'rgba(255,255,255,0.65)',

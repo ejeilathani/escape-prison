@@ -1,15 +1,15 @@
 'use client';
 import { useState } from "react";
 
-export default function Menu({ pausevalue, onContinue, onSave, onLoad }: {
-  pausevalue: boolean;
-  onContinue?: () => void;
-  onSave?: () => boolean | undefined;
-  onLoad?: () => boolean | undefined;
-}) {
+export default function Menu({ pausevalue, onContinue, onSave, onLoad }
+
+
+
+
+) {
   const menulist = ["continue", "save", "load", "leave"];
   const [msg, setMsg] = useState('');
-  const flash = (t: string) => { setMsg(t); setTimeout(() => setMsg(''), 1600); };
+  const flash = (t) => { setMsg(t); setTimeout(() => setMsg(''), 1600); };
 
   return (
     <>
