@@ -5,7 +5,7 @@ import { Addscene, Delscene, Addassetitem, Addentity } from 'aframe-tags-helper'
 const S = 'main';
 
 const ASSETS = [
-  ['landModel', '/assets/finalmap1.1.glb'],
+  ['landModel', '/assets/finalmap1.2.glb'],
   ['prisonerModel', '/assets/prisoner/prisoner.glb'],
   ['nestedprisonerModel', '/assets/prisoner/nestedActionFinalprisoner1.1.glb'],
   ['idleprisonerModel', '/assets/prisoner/idle.glb'],
@@ -34,12 +34,15 @@ const ASSETS = [
   ['logModel', '/assets/tools/log.glb'],
   ['stoveModel','/assets/kitchentools/stove.glb'],
   ['potModel','/assets/kitchentools/pot.glb'],
-  ['marbleModel','/assets/kitchentools/marble.glb'],
   ['tomatoModel','/assets/kitchentools/tomato_can.glb'],
   ['spaghettiModel','/assets/kitchentools/spaghetti_can.glb'],
   ['unknowncanModel','/assets/kitchentools/unknown_can.glb'],
   ['beanscanModel','/assets/kitchentools/beans_can.glb'],
    ['checkencanModel','/assets/kitchentools/checken_can.glb'],
+   ['hammerModel','/assets/tools/hammer.glb'],
+   ['marbleModel','/assets/kitchentools/marble.glb'],
+  ['halfmarbleModel' , '/assets/kitchentools/halfmarble.glb'],
+  ['brokenmarbleModel' , '/assets/dirtTunnel/brokenrook.glb']
 ];
 
 const LIGHT_CELL = 'type: point; color: #ff9d47; intensity: 1.2; distance: 16; decay: 2';
@@ -73,12 +76,15 @@ const ENTITIES = [
   ['buildingdoorref', { 'gltf-model': '#buildingcelldoorModel', visible: 'false' }],
   ['stoveref', { 'gltf-model': '#stoveModel', visible: 'false' }],
   ['potref', { 'gltf-model': '#potModel', visible: 'false' }],
-  ['marbleref', {'gltf-model': '#marbleModel', visible: 'false' }],
 ['tomatoref', {'gltf-model': '#tomatoModel', visible: 'false' }],
 ['spaghettiref', {'gltf-model': '#spaghettiModel', visible: 'false' }],
 ['unknowncanref', {'gltf-model': '#unknowncanModel', visible: 'false' }],
 ['beansref', {'gltf-model': '#beanscanModel', visible: 'false' }],
 ['checkencanref', {'gltf-model': '#checkencanModel', visible: 'false' }],
+['hammerref', {'gltf-model': '#hammerModel', visible: 'false' }],
+['halfmarbleref' , {'gltf-model' : '#halfmarbleModel', visible : 'false'}],
+['marbleref', {'gltf-model': '#marbleModel', visible: 'false' }],
+['brokenmarbleref' , {'gltf-model' : '#brokenmarbleModel' , visible : true , position : "65.09 0.02 0.92" , rotation: '0 0 0'}]
 ];
 
 export default function MainComponents({ refs }) {

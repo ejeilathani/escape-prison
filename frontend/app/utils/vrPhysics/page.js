@@ -635,7 +635,7 @@ export const npcPatrol = (npc, dt, { walkDistance = 8, walkSpeed = 1.2, idleTime
   Open a door = hide it (el.object3D.visible = false), same as the cell door.
 ------------------------------------------------------------------*/
 export const spawnDoor = (THREE, sourceRef, sceneEl, spawn) => {
-  const { x, y, z, yaw = 0, scale = 1 } = spawn;
+  const { x, y, z, yaw = 0, scale = 1, scaleX = scale, scaleY = scale, scaleZ = scale } = spawn;
   const src = sourceRef?.current?.getObject3D('mesh');
   if (!src || !sceneEl) return null;
 
@@ -651,7 +651,7 @@ export const spawnDoor = (THREE, sourceRef, sceneEl, spawn) => {
   const el = document.createElement('a-entity');
   el.setAttribute('position', { x, y, z });
   el.setAttribute('rotation', { x: 0, y: yaw, z: 0 });
-  el.setAttribute('scale', { x: scale, y: scale, z: scale });
+    el.setAttribute('scale', { x: scaleX, y: scaleY, z: scaleZ });
   sceneEl.appendChild(el);
   el.setObject3D('mesh', mesh);
 
@@ -659,7 +659,7 @@ export const spawnDoor = (THREE, sourceRef, sceneEl, spawn) => {
      final transform right now, so it is also written straight on the object3D */
   el.object3D.position.set(x, y, z);
   el.object3D.rotation.set(0, THREE.MathUtils.degToRad(yaw), 0);
-  el.object3D.scale.setScalar(scale);
+    el.object3D.scale.set(scaleX, scaleY, scaleZ);
   el.object3D.updateMatrixWorld(true);
 
   return {

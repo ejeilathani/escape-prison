@@ -32,7 +32,8 @@ export function useVRGameLoop(refs, itemsref, setItems, pauseRef, timerRef, setP
       walkref, camref, inventoryref,
       landref, saveRef, chooseref ,solidbarref , solidbarref1 , solidbarref2 , rasptool , brokensolidref ,brokensolidref1,
       progressfillref , alertfillref , roperef , coverref , chairref1 , chairref2 , chairref3 , NPC1pressE , npcpoliceref ,npcsetref  , celldoorref, 
-    sleepref , buildingdoorref , idlesetref ,tableref, sawmachineref , kitref , rackref , logref , idleprisonerref , idlepoliceref , stoveref , spaghettiref  ,unknowncanref , tomatoref ,beansref , checkencanref} = refs;
+    sleepref , buildingdoorref , idlesetref ,tableref, sawmachineref , kitref , rackref , logref , idleprisonerref , idlepoliceref , stoveref , spaghettiref  ,unknowncanref , tomatoref ,beansref , checkencanref
+     , hammerref , halfmarbleref , marbleref} = refs;
 
     
     const footstepSounds = [
@@ -110,7 +111,6 @@ export function useVRGameLoop(refs, itemsref, setItems, pauseRef, timerRef, setP
       { x: 0.811, y: 0, z:-7.53, yaw: -130, scale: 0.9, clip: 'idle' },
       { x: 2.267, y: 0, z:-29.55, yaw: -45, scale: 0.9, clip: 'idle' },
       { x: -39.6, y: 0, z:-11.24, yaw: 135, scale: 0.9, clip: 'idle' },
-      
     ];
 
 
@@ -149,35 +149,22 @@ let insideDx = 0, insideDz = 0;
 const props = [];
 let propsSpawned = false;
 const PROP_SPAWNS = [
-  { x: 32.96, y: 0.09, z: -5.05, yaw: -45, scale: 2.7, src: 'table' },
-  { x: 32.96, y: 1.05, z: -5.05, yaw: 46,scale: 0.38, src: 'saw' },
-  { x: 31.24, y: 0.09, z: -6.75, yaw: -45, scale: 2.7, src: 'table' },
-  { x: 31.24, y: 1.05, z: -6.75, yaw: 46,scale: 0.38, src: 'saw' },
-  { x: 29.55, y: 0.09, z: -8.41, yaw: -45, scale: 2.7, src: 'table' },
-  { x: 29.55, y: 1.05, z: -8.41, yaw: 46,scale: 0.38, src: 'saw' },
-  { x: 27.94, y: 0.09, z: -9.91, yaw: -45, scale: 2.7, src: 'table' },
-  { x: 27.94, y: 1.05, z: -9.91, yaw: 46,scale: 0.38, src: 'saw' },
-  { x: 26.13, y: 0.09, z: -11.42, yaw: -45, scale: 2.7, src: 'table' },
-  { x: 26.13, y: 1.05, z: -11.42, yaw: 46,scale: 0.38, src: 'saw' },
-  { x: 32.35, y: 0, z: -14.26, yaw: -42, scale: 1.2, src: 'rack' },
-  { x: 34.09, y: 0, z: -12.65, yaw:-42, scale: 1.2, src: 'rack' },
-  { x: 34.09, y: 0.5, z: -12.65, yaw:-42, scale: 0.7, src: 'toolkit' },
-   { x: 37.32, y: 0, z:-7.69, yaw:50, scale: 0.5, src: 'log' },
-    { x:34.8, y: 0, z: -37, yaw:37.7, scale: 1, src: 'stove' },   
-  { x: 27.72, y: 0, z: -31.3, yaw:35, scale: 1.2, src: 'rack' },
-  { x: 27.52, y: 1.1, z: -31.1, yaw: -145, scale: 0.045, src: 'tomato' },
-{ x: 27.52, y: 0.5, z: -31.2, yaw: 35, scale: 0.05, src: 'spaghetti' },
-{ x: 27.97, y: 0.52, z: -31.5, yaw: 35, scale: 0.05, src: 'unknowncan' },
-{ x: 28, y: 1.11, z: -31.4, yaw: 35, scale: 0.035, src: 'beans' },
-{ x: 27.52, y: 1.7, z: -31.1, yaw: 35, scale: 0.8, src: 'checken' },
-{ x: 28, y: 1.7, z: -31.4, yaw: 35, scale: 0.8, src: 'checken' },
-{ x: 26.52, y: 0, z: -30.4, yaw:35, scale: 1.2, src: 'rack' },
-{ x: 26.32, y: 1.1, z: -30.2, yaw: -145, scale: 0.045, src: 'tomato' },
-{ x: 26.8, y: 1.11, z: -30.45, yaw: 35, scale: 0.035, src: 'beans' },
-{ x: 26.27, y: 0.5, z: -30.25, yaw: 35, scale: 0.05, src: 'spaghetti' },
-{ x: 26.77, y: 0.52, z: -30.55, yaw: 35, scale: 0.05, src: 'unknowncan' },
-{ x: 26.82, y: 1.7, z: -30.5, yaw: 35, scale: 0.8, src: 'checken' },
-{ x: 26.37, y: 1.7, z: -30.15, yaw: 35, scale: 0.8, src: 'checken' },
+  { x: 33.51, y: 0.09, z: -5.55, yaw: -37, scale: 2.7, src: 'table' },
+  { x: 33.51, y: 1.05, z: -5.55, yaw: 55,scale: 0.38, src: 'saw' },
+  { x: 31.79, y: 0.09, z: -6.85, yaw: -37, scale: 2.7, src: 'table' },
+  { x: 31.79, y: 1.05, z: -6.85, yaw: 55,scale: 0.38, src: 'saw' },
+  { x: 29.8, y: 0.09, z: -8.41, yaw: -37, scale: 2.7, src: 'table' },
+  { x: 29.8, y: 1.05, z: -8.41, yaw: 55,scale: 0.38, src: 'saw' },
+  { x: 27.94, y: 0.09, z: -9.91, yaw: -37, scale: 2.7, src: 'table' },
+  { x: 27.94, y: 1.05, z: -9.91, yaw: 55,scale: 0.38, src: 'saw' },
+  { x: 26.13, y: 0.09, z: -11.42, yaw: -37, scale: 2.7, src: 'table' },
+  { x: 26.13, y: 1.05, z: -11.42, yaw: 55,scale: 0.38, src: 'saw' },
+  { x: 32.3, y: 0, z: -14.06, yaw: -37, scale: 1.2, src: 'rack' },
+  { x: 34.09, y: 0, z: -12.65, yaw:-37, scale: 1.2, src: 'rack' },
+  { x: 34.09, y: 0.5, z: -12.65, yaw:-37, scale: 0.7, src: 'toolkit' },
+   { x: 38.62, y: 0, z:-9.04, yaw:50, scale: 0.5, src: 'log' },
+{ x: 32.23, y: 0.5, z: -14, yaw:-37, scale: 0.7, src: 'toolkit' },
+{x : 32.23 , y : 0.7 ,z :  -14 , yaw : -37 , scale : 0.02 , src : 'hammer'},
    ];
 
    const sleepernpcs = [];
@@ -194,7 +181,7 @@ const PROP_SPAWNS = [
     ];
 
     /*--------------------day / night cycle-----------------*/
-const DAY_TIME = 90;
+const DAY_TIME = 120;
 const NIGHT_TIME = 30;
 const SLEEP_KEY = 'KeyZ';
 const CELL_SPAWN = { x: 3.4, y: 2.6, z: 0 };
@@ -513,7 +500,8 @@ const prepareSpawnedDoor = (d) => {
 
       if (NPC1pressE.current && e.code !== 'Escape') return;
 
-      if (e.code === SLEEP_KEY && phase === 'night') {
+      if (e.code === SLEEP_KEY && phase === 'night' &&
+    !(progress_firstbar.current >= 100 && progress_secondbar.current >= 100)) {
   startDay();
   return;
 }
@@ -581,6 +569,21 @@ const prepareSpawnedDoor = (d) => {
         roperef.current.object3D.visible = true;
         if (progress_firstbar.current >= 100 && progress_secondbar.current >= 100 && !cine) startCine();
       }
+
+      if (e.code === 'KeyE') {
+  const h = props.find((p) => p.spawn.src === 'hammer' && p.el.object3D.visible);
+  if (h) {
+    PickUp({ current: h.el }, '/assets/tools/hammer.png', PICKUPDIST);
+    if (!h.el.object3D.visible) {
+      for (let i = landMeshes.length - 1; i >= 0; i--) {
+        let o = landMeshes[i].mesh;
+        while (o && o !== h.mesh) o = o.parent;
+        if (o) landMeshes.splice(i, 1);
+      }
+      nx0 = Infinity;
+    }
+  }
+}
 
       if(e.code === 'ShiftLeft'){
         setAnimation(chooseref,'run' , 0.0001);
@@ -904,17 +907,21 @@ const npcGround = (npc, dt) => {
         return;
       }
 
-      if (!NPC1pressE.current) phaseT -= dt;
-        const sec = Math.max(Math.ceil(phaseT), 0);
-        if (sec !== shownSec) {
-          shownSec = sec;
-          setinterialtimer(sec);
-        }
-        if (phaseT <= 0) {
-          if (phase === 'day') startNight();
-          else startDay();
-        }
+const barsDone =
+  progress_firstbar.current >= 100 && progress_secondbar.current >= 100;
 
+if (!barsDone) {
+  if (!NPC1pressE.current) phaseT -= dt;
+  const sec = Math.max(Math.ceil(phaseT), 0);
+  if (sec !== shownSec) {
+    shownSec = sec;
+    setinterialtimer(sec);
+  }
+  if (phaseT <= 0) {
+    if (phase === 'day') startNight();
+    else startDay();
+  }
+}
       if (!keys.KeyE && alertLevel > 0) addAlert(-ALERT_DECAY * dt);
 
       hoverTimer += dt;
@@ -926,12 +933,16 @@ const npcGround = (npc, dt) => {
           let prompt = '';
           if (!itemsref.current.includes("/assets/tools/rasp.png") && IsPickable(rasptool, PICKUPDIST)) {
             prompt = '[E] Take Rasp Tool';
-          } else if (!itemsref.current.includes("/assets/tools/cover.jpg") && IsPickable(coverref, PICKUPDIST)) {
+          }
+          if (props.some((p) => p.spawn.src === 'hammer' && IsPickable({ current: p.el }, PICKUPDIST))) {
+          prompt = '[E] Take Hammer';
+          }  else if (!itemsref.current.includes("/assets/tools/cover.jpg") && IsPickable(coverref, PICKUPDIST)) {
             prompt = '[E] Take Bed Sheet';
           }else if (phase === 'day' && !worked && props.some((p) => p.isSaw && IsHovered({ current: p.el }, HOVERDIST))) {   // ← جديد
             prompt = '[E] Work';     
           } else if (IsHovered(solidbarref, HOVERDIST)) {
             if (itemsref.current.includes("/assets/tools/rasp.png")) {
+              
               prompt = progress_firstbar.current >= 100 ? 'Bar Cut' : '[E] Saw Bar 1';
             } else {
               prompt = 'Steel bar. Need a rasp or file...';
@@ -967,6 +978,7 @@ const npcGround = (npc, dt) => {
           } else if (phase === 'day' && !itemsref.current.includes('/assets/tools/map.jpg') && npcs.some((n) => n.isMissionFinal && IsHovered({ current: n.el }, NPC_HOVERDIST))) {
             prompt = '[E] Talk to the Cook';
           }
+          
           setInteractPrompt(searchT > 0 ? 'SEARCH' : prompt);
         }
       }
@@ -1094,7 +1106,7 @@ if (!propsSpawned && [tableref, sawmachineref, rackref , kitref].every((r) => r?
   const scn = document.querySelector('a-scene');
   if (scn) {
     propsSpawned = true;
-    const SRC = { table: tableref, saw: sawmachineref, rack: rackref  , toolkit  : kitref , log : logref , stove : stoveref ,tomato: tomatoref, spaghetti: spaghettiref, unknowncan: unknowncanref , beans : beansref , checken : checkencanref};
+    const SRC = { table: tableref, saw: sawmachineref, rack: rackref  , toolkit  : kitref , log : logref , stove : stoveref ,tomato: tomatoref, spaghetti: spaghettiref, unknowncan: unknowncanref , beans : beansref , checken : checkencanref , hammer : hammerref , halfmarble : halfmarbleref , marble : marbleref};
     PROP_SPAWNS.forEach((s) => {
       const p = spawnDoor(THREE, SRC[s.src] ?? tableref, scn, s);
       if (p) { prepareSpawnedDoor(p); if (s.src === 'saw') p.isSaw = true; props.push(p); }
