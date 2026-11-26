@@ -6,17 +6,15 @@ import {
   GravityAndWithJump,
 
 
-  MoveCollide,
   setupSubclips,
   setAnimation,
   POLICE_RANGES,
   spawnNpc,
   spawnDoor,
   npcPatrol,
-  NearMeshes, 
   spawnSleep
 } from "@/app/utils/vrPhysics/page";
-import { computeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
+import { loadRapier, createPhysics, FORCE_DOUBLE_SIDE } from "@/app/utils/vrPhysics/rapier";
 
 export function useVRGameLoop(refs, itemsref, setItems, pauseRef, timerRef, setPause, setinterialtimer , setChatStep, setPhase, setNpcList, setInteractPrompt, onPoliceAction) {
   /*------------Thermometer-----------*/
@@ -198,11 +196,7 @@ const rebuildCellDoor = () => {
   if (!scn || !old) return;
   if (old.mixer) { old.mixer.stopAllAction(); old.mixer.uncacheRoot(old.mesh); }
   old.dispose();
-  for (let i = landMeshes.length - 1; i >= 0; i--) {
-    let o = landMeshes[i].mesh;
-    while (o && o !== old.mesh) o = o.parent;
-    if (o) landMeshes.splice(i, 1);
-  }
+  old.phys?.remove();
   const s = DOOR_SPAWNS[0];
   const d = spawnDoor(THREE, celldoorref, scn, s);
   if (!d) return;
@@ -210,7 +204,6 @@ const rebuildCellDoor = () => {
   d.clip = s.clip ? (anims.find((c) => c.name === s.clip) || anims[0]) : null;
   prepareSpawnedDoor(d);
   doors[0] = d;
-  nx0 = Infinity;
 };
 
 const setDoor = (open) => {
@@ -220,6 +213,8 @@ const setDoor = (open) => {
   doors.forEach((d) => {
     if (!d.spawn.cell) return;
     d.el.object3D.visible = true;
+    // an opening door swings out of the way: its (static) collider is switched off while it is open
+    d.phys?.suppress(open && !!d.clip);
     if (d.mixer) { d.mixer.stopAllAction(); d.mixer.uncacheRoot(d.mesh); d.mixer = null; }
     if (!open || !d.clip) return;
     d.mixer = new THREE.AnimationMixer(d.mesh);
@@ -254,16 +249,17 @@ const resetNpc = (n) => {
   n.play(s.clip ?? 'idle', 0);
 };
 
+const TELEPORT_DISABLED = true;
+
 const respawnPlayer = (spawn = CELL_SPAWN) => {
   searchT = 0;
   const p = walkref.current.object3D;
-  p.position.set(spawn.x, spawn.y, spawn.z);
+  if (!TELEPORT_DISABLED) p.position.set(spawn.x, spawn.y, spawn.z); 
   yaw = 0;
   pitch = 0;
   p.rotation.y = 0;
   camref.current.object3D.rotation.x = 0;
   playerPhysics.vy = 0;
-  nx0 = Infinity;
 };
 
 const startNight = () => {
@@ -364,39 +360,44 @@ leftWorkshop = false;
     // The old loop ran two ground blocks and integrated gravity TWICE per frame.
     // These are the single-step values that give the exact same jump as before.
     const GRAVITY = 120;
-    const STEP = 1;
     const MAX_STEP = 0.4;
-    const STEP_UP = MAX_STEP + 0.05; // highest ledge we walk onto (wall rays start just above it)
-    const DOWN = new THREE.Vector3(0, -1, 0);
-    const PlayerRay = new THREE.Raycaster();
-    const WallRay = new THREE.Raycaster();
-    WallRay.firstHitOnly = true;
-    const GroundRay = new THREE.Raycaster();
-    GroundRay.far = STEP + MAX_STEP + 0.1;
+    const STEP_UP = MAX_STEP + 0.05; // highest ledge we walk onto
+    const GROUND_FAR = STEP_UP + MAX_STEP + 0.1; // NPC ground ray length (it starts at the ledge height)
     const CAM_H = 1.7;
     const WALL_RADIUS = 0.25;
-    const WALL_FRONT = 0.3;
-    const WALL_HEIGHTS = [STEP_UP, 0.9, 1.3, CAM_H];
-    const NEAR_R = 4;
     let landPrepared = false;
+
+    /*-------------------Rapier (collision + ground)------------------*/
+    // Rapier loads its wasm asynchronously: the loop waits for it (see `if (!physics) return;`).
+    let physics = null;
+    let disposed = false;
+    loadRapier()
+      .then((R) => {
+        if (disposed) return;
+        physics = createPhysics(THREE, R, { radius: WALL_RADIUS, height: CAM_H, stepUp: STEP_UP, snap: MAX_STEP });
+      })
+      .catch((err) => console.error('[rapier] failed to load', err));
+
+    // three.js raycasts ignore back faces, that is the only reason every material used to be forced to DoubleSide
+    const doubleSide = (root) => {
+      if (!FORCE_DOUBLE_SIDE) return;
+      root.traverse((o) => {
+        if (o.isMesh) [].concat(o.material).forEach((m) => (m.side = THREE.DoubleSide));
+      });
+    };
 
     let chairsPrepared = false;
 
     const prepareChairs = () => {
-  const els = [chairref1, chairref2, chairref3, tableref, sawmachineref].map((r) => r?.current);
+  const els = [chairref1, chairref2, chairref3].map((r) => r?.current);
   if (els.some((el) => !el?.getObject3D('mesh'))) return;
   chairsPrepared = true;
   els.forEach((el) => {
     el.object3D.updateMatrixWorld(true);
-    el.getObject3D('mesh').traverse((o) => {
-      if (!o.isMesh) return;
-      [].concat(o.material).forEach((m) => (m.side = THREE.DoubleSide));
-      if (!o.geometry.boundsTree) computeBoundsTree.call(o.geometry);
-      o.raycast = acceleratedRaycast;
-      landMeshes.push({ mesh: o, box: new THREE.Box3().setFromObject(o) });
-    });
+    const mesh = el.getObject3D('mesh');
+    doubleSide(mesh);
+    physics.addStatic(mesh);
   });
-  nx0 = Infinity;
 };
 
 let doorPrepared = false;
@@ -407,26 +408,14 @@ const prepareDoor = () => {
   if (!mesh) return;
   doorPrepared = true;
   el.object3D.updateMatrixWorld(true);
-  mesh.traverse((o) => {
-    if (!o.isMesh) return;
-    [].concat(o.material).forEach((m) => (m.side = THREE.DoubleSide));
-    if (!o.geometry.boundsTree) computeBoundsTree.call(o.geometry);
-    o.raycast = acceleratedRaycast;
-    landMeshes.push({ mesh: o, box: new THREE.Box3().setFromObject(o) });
-  });
-  nx0 = Infinity;
+  doubleSide(mesh);
+  physics.addStatic(mesh); // collides only while the cell door entity is visible (closed)
 };
 
 const prepareSpawnedDoor = (d) => {
   d.el.object3D.updateMatrixWorld(true);
-  d.mesh.traverse((o) => {
-    if (!o.isMesh) return;
-    [].concat(o.material).forEach((m) => (m.side = THREE.DoubleSide));
-    if (!o.geometry.boundsTree) computeBoundsTree.call(o.geometry);
-    o.raycast = acceleratedRaycast;
-    landMeshes.push({ mesh: o, box: new THREE.Box3().setFromObject(o) });
-  });
-  nx0 = Infinity;
+  doubleSide(d.mesh);
+  d.phys = physics.addStatic(d.mesh);
 };
 
     const JUMP = 24; // see GRAVITY
@@ -447,12 +436,10 @@ const prepareSpawnedDoor = (d) => {
       const box = new THREE.Box3().setFromObject(ropeMesh);
       const c = box.getCenter(new THREE.Vector3());
       const bar = solidbarref2.current.object3D.position;
-      const land = landref.current?.getObject3D('mesh');
       let groundY = box.min.y;
-      if (land) {
-        PlayerRay.set(new THREE.Vector3(c.x, box.min.y + 0.5, c.z), DOWN);
-        const h = PlayerRay.intersectObject(land, true)[0];
-        if (h) groundY = h.point.y;
+      if (physics) {
+        const gy = physics.groundY(c.x, box.min.y + 0.5, c.z, 200);
+        if (gy !== null) groundY = gy;
       }
       const topY = box.max.y - CINE_HANG;
       const A = walkref.current.object3D.position.clone();
@@ -574,14 +561,7 @@ const prepareSpawnedDoor = (d) => {
   const h = props.find((p) => p.spawn.src === 'hammer' && p.el.object3D.visible);
   if (h) {
     PickUp({ current: h.el }, '/assets/tools/hammer.png', PICKUPDIST);
-    if (!h.el.object3D.visible) {
-      for (let i = landMeshes.length - 1; i >= 0; i--) {
-        let o = landMeshes[i].mesh;
-        while (o && o !== h.mesh) o = o.parent;
-        if (o) landMeshes.splice(i, 1);
-      }
-      nx0 = Infinity;
-    }
+    if (!h.el.object3D.visible) h.phys?.remove();
   }
 }
 
@@ -702,32 +682,10 @@ const prepareSpawnedDoor = (d) => {
     let raf;
     let last = 0;
 
-    const landMeshes = [];
-let nearby = [];
-let nx0 = Infinity;
-let nz0 = Infinity;
-
 const prepareLand = (land) => {
   land.updateMatrixWorld(true);
-  land.traverse((o) => {
-    if (!o.isMesh) return;
-    [].concat(o.material).forEach((m) => (m.side = THREE.DoubleSide));
-    if (!o.geometry.boundsTree) computeBoundsTree.call(o.geometry);
-    o.raycast = acceleratedRaycast;
-    landMeshes.push({ mesh: o, box: new THREE.Box3().setFromObject(o) });
-  });
-  
-};
-
-const refreshNearby = (p) => {
-  if (Math.hypot(p.x - nx0, p.z - nz0) < 1) return;
-  nx0 = p.x;
-  nz0 = p.z;
-  nearby = landMeshes
-    .filter(({ box }) =>
-      p.x > box.min.x - NEAR_R && p.x < box.max.x + NEAR_R &&
-      p.z > box.min.z - NEAR_R && p.z < box.max.z + NEAR_R)
-    .map(({ mesh }) => mesh);
+  doubleSide(land);
+  physics.addStatic(land);
 };
 
 const PickUp = (ref, url, dist = PICKUPDIST) => {
@@ -828,34 +786,21 @@ const addAlert = (v , progressref) => {
   }
 };
 
-const HeadRay = new THREE.Raycaster();
-HeadRay.firstHitOnly = true;
-const UP = new THREE.Vector3(0, 1, 0);
-const HEAD = CAM_H;
-const headOrigin = new THREE.Vector3();
-const probeOrigin = new THREE.Vector3();
-const probeHits = [];
 const GROUND_PROBES = [[0, 0], [0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]];
+const npcHit = { point: { y: 0 } }; // reused: GravityAndWithJump only reads hit.point.y
 
 const npcGround = (npc, dt) => {
   const p = npc.el.object3D.position;
-  const meshes = NearMeshes(landMeshes, p.x, p.z, NEAR_R);
 
-  let hit = null;
+  // one Rapier ray per probe, starting at the highest ledge the NPC can step on, so the first hit is the ground
+  let best = null;
   for (let i = 0; i < GROUND_PROBES.length; i++) {
-    probeOrigin.set(p.x + GROUND_PROBES[i][0], p.y + STEP, p.z + GROUND_PROBES[i][1]);
-    GroundRay.set(probeOrigin, DOWN);
-    probeHits.length = 0;
-    GroundRay.intersectObjects(meshes, false, probeHits);
-    for (let j = 0; j < probeHits.length; j++) {
-      if (probeHits[j].point.y <= p.y + STEP_UP) {
-        if (!hit || probeHits[j].point.y > hit.point.y) hit = probeHits[j];
-        break;
-      }
-    }
+    const gy = physics.groundY(p.x + GROUND_PROBES[i][0], p.y + STEP_UP, p.z + GROUND_PROBES[i][1], GROUND_FAR);
+    if (gy !== null && (best === null || gy > best)) best = gy;
   }
+  if (best !== null) npcHit.point.y = best;
 
-  GravityAndWithJump(hit, npc.el, npc.physics, dt, GRAVITY, MAX_STEP);
+  GravityAndWithJump(best !== null ? npcHit : null, npc.el, npc.physics, dt, GRAVITY, MAX_STEP);
 };
 
     const POLICE_DIST = 2.7; // within this distance (x and z) of a policeman -> the player stops + the police chat
@@ -871,6 +816,7 @@ const npcGround = (npc, dt) => {
 
       if (pauseRef.current) return;
       if (!walkref.current?.object3D) return;
+      if (!physics) return; // Rapier is still loading
       for (let i = 0; i < npcs.length; i++) npcs[i].mixer.update(dt);
       for (let i = 0; i < policeNpcs.length; i++) policeNpcs[i].mixer.update(dt);
             if (cine) {
@@ -903,7 +849,6 @@ const npcGround = (npc, dt) => {
 
         walkref.current.object3D.rotation.y = yaw;
         camref.current.object3D.rotation.x = pitch;
-        refreshNearby(p);
         return;
       }
 
@@ -1114,34 +1059,12 @@ if (!propsSpawned && [tableref, sawmachineref, rackref , kitref].every((r) => r?
   }
 }
 
+      // doors / props shown or hidden since last frame -> colliders on / off (once per frame)
+      physics.update();
+
       if (land) {
-        const p = walkref.current.object3D.position;
-        refreshNearby(p);
-
-        if (playerPhysics.vy > 0) {
-          headOrigin.set(p.x, p.y + HEAD, p.z);
-          HeadRay.set(headOrigin, UP);
-          HeadRay.far = playerPhysics.vy * dt + 0.1;
-          probeHits.length = 0;
-          HeadRay.intersectObjects(nearby, false, probeHits);
-          if (probeHits.length) playerPhysics.vy = 0;
-        }
-        GroundRay.far = STEP + MAX_STEP + 0.1 + Math.max(0, -(playerPhysics.vy - GRAVITY * dt) * dt);
-        let hit = null;
-        for (let i = 0; i < GROUND_PROBES.length; i++) {
-          probeOrigin.set(p.x + GROUND_PROBES[i][0], p.y + STEP, p.z + GROUND_PROBES[i][1]);
-          GroundRay.set(probeOrigin, DOWN);
-          probeHits.length = 0;
-          GroundRay.intersectObjects(nearby, false, probeHits);
-          for (let j = 0; j < probeHits.length; j++) {
-            if (probeHits[j].point.y <= p.y + STEP_UP) {
-              if (!hit || probeHits[j].point.y > hit.point.y) hit = probeHits[j];
-              break;
-            }
-          }
-        }
-
-        GravityAndWithJump(hit, walkref.current, playerPhysics, dt, GRAVITY, MAX_STEP);
+        // gravity + jump + ground snap + head bump in one Rapier character-controller call
+        physics.fall(walkref.current.object3D.position, playerPhysics, dt, GRAVITY);
 
         if (JumpEffects && playerPhysics.onGround) {
           JumpEffects = false;
@@ -1201,7 +1124,7 @@ if (!propsSpawned && [tableref, sawmachineref, rackref , kitref].every((r) => r?
         const mz = dz * SPEED * dt;
 
         if (land) {
-          MoveCollide(THREE, nearby, p, mx, mz, WALL_RADIUS, STEP_UP, CAM_H);
+          physics.move(p, mx, mz);
         } else {
           p.x += mx;
           p.z += mz;
@@ -1244,7 +1167,6 @@ if (!propsSpawned && [tableref, sawmachineref, rackref , kitref].every((r) => r?
         else pp.z = q.z + (Math.sign(dz) || 1) * (POLICE_DIST + 0.001);
         playerPhysics.nx = pp.x;
         playerPhysics.nz = pp.z;
-        nx0 = Infinity;
         if (policeCool <= 0) { policeCool = 3; setChatStep(leftWorkshop ? 'police_after_leave' : 'police_workshop'); }
       } else if (searchCool <= 0) {
         searchT = SEARCH_TIME;
@@ -1269,7 +1191,6 @@ if (!propsSpawned && [tableref, sawmachineref, rackref , kitref].every((r) => r?
           else pp.z = q.z + (Math.sign(dz) || 1) * (POLICE_DIST + 0.001);
           playerPhysics.nx = pp.x;
           playerPhysics.nz = pp.z;
-          nx0 = Infinity;
           if (policeCool <= 0) { policeCool = 3; setChatStep('police'); }
         }
       }
@@ -1281,11 +1202,13 @@ if (!propsSpawned && [tableref, sawmachineref, rackref , kitref].every((r) => r?
     raf = requestAnimationFrame(loop);
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(raf);
       npcs.forEach((n) => n.dispose());
       policeNpcs.forEach((n) => n.dispose());
       sleepernpcs.forEach((n) => n.dispose());
       doors.forEach((d) => d.dispose());
+      physics?.dispose();
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
       window.removeEventListener('mousemove', onMouseMovenormal);

@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@belivvr/aframe-react": "^0.4.2",
+    "@dimforge/rapier3d-compat": "^0.21.0",
     "@tauri-apps/api": "^2.11.1",
     "aframe": "^1.8.0",
     "aframe-extras": "^7.7.0",

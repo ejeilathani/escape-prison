@@ -42,7 +42,10 @@ const ASSETS = [
    ['hammerModel','/assets/tools/hammer.glb'],
    ['marbleModel','/assets/kitchentools/marble.glb'],
   ['halfmarbleModel' , '/assets/kitchentools/halfmarble.glb'],
-  ['brokenmarbleModel' , '/assets/dirtTunnel/brokenrook.glb']
+  ['brokenmarbleModel' , '/assets/dirtTunnel/brokenrook.glb'],
+  ['lightModel' , '/assets/lights/light.glb'],
+  ['lightEffectModel' , '/assets/lights/lighteffect.glb'],
+  ['lightstandModel' , '/assets/lights/lightstand.glb'],
 ];
 
 const LIGHT_CELL = 'type: point; color: #ff9d47; intensity: 1.2; distance: 16; decay: 2';
@@ -84,7 +87,8 @@ const ENTITIES = [
 ['hammerref', {'gltf-model': '#hammerModel', visible: 'false' }],
 ['halfmarbleref' , {'gltf-model' : '#halfmarbleModel', visible : 'false'}],
 ['marbleref', {'gltf-model': '#marbleModel', visible: 'false' }],
-['brokenmarbleref' , {'gltf-model' : '#brokenmarbleModel' , visible : true , position : "65.09 0.02 0.92" , rotation: '0 0 0'}]
+['brokenmarbleref' , {'gltf-model' : '#brokenmarbleModel' , visible : true , position : "65.09 0.02 0.92" , rotation: '0 0 0'}],
+['lightEffectref' , {'gltf-model' : '#lightEffectModel' , visible : true ,position : '65.58  0 -62.2' ,  rotation: '0 0 0'}]
 ];
 
 export default function MainComponents({ refs }) {
@@ -112,7 +116,7 @@ export default function MainComponents({ refs }) {
     Addentity(S, null, 'env-cell2', { light: LIGHT_CELL, position: '3.4 4.5 0' });
 
     // Player rig
-    refs.walkref.current = Addentity(S, null, 'walkref', { position: '3.4 2.6 0' });
+    refs.walkref.current = Addentity(S, null, 'walkref', { position: '17.52 0 5.6' });
     refs.camref.current = Addentity(S, 'walkref', 'camref', { camera: '', position: '0 1.4 0' });
     refs.chooseref.current = Addentity(S, 'walkref', 'chooseref', {
       scale: '0.9 0.9 0.9',
