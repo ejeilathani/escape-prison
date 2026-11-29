@@ -5,7 +5,7 @@ import { Addscene, Delscene, Addassetitem, Addentity } from 'aframe-tags-helper'
 const S = 'main';
 
 const ASSETS = [
-  ['landModel', '/assets/finalmap1.2.glb'],
+  ['landModel', '/assets/finalmap1.6.glb'],
   ['prisonerModel', '/assets/prisoner/prisoner.glb'],
   ['nestedprisonerModel', '/assets/prisoner/nestedActionFinalprisoner1.1.glb'],
   ['idleprisonerModel', '/assets/prisoner/idle.glb'],
@@ -45,10 +45,13 @@ const ASSETS = [
   ['brokenmarbleModel' , '/assets/dirtTunnel/brokenrook.glb'],
   ['lightModel' , '/assets/lights/light.glb'],
   ['lightEffectModel' , '/assets/lights/lighteffect.glb'],
-  ['lightstandModel' , '/assets/lights/lightstand.glb'],
 ];
 
-const LIGHT_CELL = 'type: point; color: #ff9d47; intensity: 1.2; distance: 16; decay: 2';
+// 2.4 = the two identical cell lights that used to be here, merged into one (one dynamic light less on every pixel)
+const LIGHT_CELL = 'type: point; color: #ff9d47; intensity: 2.4; distance: 16; decay: 2';
+
+// the canvas is never rendered with more than this many pixels per CSS pixel (a 150% / 200% screen = 2.25x / 4x the pixels)
+const MAX_PIXEL_RATIO = 1;
 
 // [id (= ref name), attributes]  ->  refs[id].current = element
 const ENTITIES = [
@@ -87,8 +90,10 @@ const ENTITIES = [
 ['hammerref', {'gltf-model': '#hammerModel', visible: 'false' }],
 ['halfmarbleref' , {'gltf-model' : '#halfmarbleModel', visible : 'false'}],
 ['marbleref', {'gltf-model': '#marbleModel', visible: 'false' }],
-['brokenmarbleref' , {'gltf-model' : '#brokenmarbleModel' , visible : true , position : "65.09 0.02 0.92" , rotation: '0 0 0'}],
-['lightEffectref' , {'gltf-model' : '#lightEffectModel' , visible : true ,position : '65.58  0 -62.2' ,  rotation: '0 0 0'}]
+['brokenmarbleref' , {'gltf-model' : '#brokenmarbleModel' , visible : true , position : "65.24 0.02 -35.63" , rotation: '0 0 0'}],
+['lightEffectref', { 'gltf-model': '#lightEffectModel', visible: 'false' }],
+['lightref', { 'gltf-model': '#lightModel', visible: 'false' }],
+
 ];
 
 export default function MainComponents({ refs }) {
@@ -103,6 +108,11 @@ export default function MainComponents({ refs }) {
     scene.setAttribute('renderer', 'colorManagement: true; antialias: true');
     scene.setAttribute('fog', 'type: exponential; color: #111622; density: 0.007');
     host.current.appendChild(scene);
+    scene.addEventListener(
+      'renderstart',
+      () => scene.renderer?.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)),
+      { once: true },
+    );
     Addscene(S);
 
     ASSETS.forEach(([id, src]) => Addassetitem(S, 'scene-assets', id, src));
@@ -113,7 +123,6 @@ export default function MainComponents({ refs }) {
     Addentity(S, null, 'env-sun', { light: 'type: directional; color: #ffecd2; intensity: 1.1; castShadow: false', position: '15 30 10' });
     Addentity(S, null, 'env-fill', { light: 'type: directional; color: #38527a; intensity: 0.65', position: '-20 15 -15' });
     Addentity(S, null, 'env-cell', { light: LIGHT_CELL, position: '3.4 4.5 0' });
-    Addentity(S, null, 'env-cell2', { light: LIGHT_CELL, position: '3.4 4.5 0' });
 
     // Player rig
     refs.walkref.current = Addentity(S, null, 'walkref', { position: '17.52 0 5.6' });

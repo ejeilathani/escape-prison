@@ -1,18 +1,17 @@
 'use client'
 import {useEffect ,useRef} from "react";
 import {
-
-
   GravityAndWithJump,
-
-
   setupSubclips,
   setAnimation,
   POLICE_RANGES,
   spawnNpc,
   spawnDoor,
   npcPatrol,
-  spawnSleep
+  spawnSleep,
+  spawnLight,
+  updateLight,
+  lightHitsPlayer
 } from "@/app/utils/vrPhysics/page";
 import { loadRapier, createPhysics, FORCE_DOUBLE_SIDE } from "@/app/utils/vrPhysics/rapier";
 
@@ -26,12 +25,16 @@ export function useVRGameLoop(refs, itemsref, setItems, pauseRef, timerRef, setP
 
     const THREE = window.AFRAME.THREE;
 
+    const PERF_LOG = true;  // prints fps / js ms / draw calls to the console every 2 s (set false when you are done)
+    const DEBUG_POS = false; // prints the player position EVERY frame (slow, only for placing things)
+    const MIXER_FAR = 50;   // NPCs farther than this many metres from the player are not animated
+
     const {
       walkref, camref, inventoryref,
       landref, saveRef, chooseref ,solidbarref , solidbarref1 , solidbarref2 , rasptool , brokensolidref ,brokensolidref1,
       progressfillref , alertfillref , roperef , coverref , chairref1 , chairref2 , chairref3 , NPC1pressE , npcpoliceref ,npcsetref  , celldoorref, 
     sleepref , buildingdoorref , idlesetref ,tableref, sawmachineref , kitref , rackref , logref , idleprisonerref , idlepoliceref , stoveref , spaghettiref  ,unknowncanref , tomatoref ,beansref , checkencanref
-     , hammerref , halfmarbleref , marbleref} = refs;
+     , hammerref , halfmarbleref , marbleref , lightref , lightEffectref } = refs;
 
     
     const footstepSounds = [
@@ -160,7 +163,7 @@ const PROP_SPAWNS = [
   { x: 32.3, y: 0, z: -14.06, yaw: -37, scale: 1.2, src: 'rack' },
   { x: 34.09, y: 0, z: -12.65, yaw:-37, scale: 1.2, src: 'rack' },
   { x: 34.09, y: 0.5, z: -12.65, yaw:-37, scale: 0.7, src: 'toolkit' },
-   { x: 38.62, y: 0, z:-9.04, yaw:50, scale: 0.5, src: 'log' },
+   { x: 38.52, y: 0, z:-9.04, yaw:50, scale: 0.5, src: 'log' },
 { x: 32.23, y: 0.5, z: -14, yaw:-37, scale: 0.7, src: 'toolkit' },
 {x : 32.23 , y : 0.7 ,z :  -14 , yaw : -37 , scale : 0.02 , src : 'hammer'},
    ];
@@ -237,6 +240,7 @@ const pickDealer = (seated = false) => {
 const setNpcVisibility = () => {
   dealerEls().forEach((el) => { el.object3D.visible = !activeDealer || el === activeDealer; });
   npcs.forEach((n) => { if (!n.isDealer && n.spawn?.show) n.el.object3D.visible = n.spawn.show === phase; });
+  lights.forEach((l) => { l.el.object3D.visible = l.fxEl.object3D.visible = phase === 'night'; }); // light props: night only
 };
 
 const resetNpc = (n) => {
@@ -245,6 +249,7 @@ const resetNpc = (n) => {
   n.el.setAttribute('position', { x: s.x, y: s.y, z: s.z });
   n.el.setAttribute('rotation', { x: 0, y: s.yaw ?? 0, z: 0 });
   n.physics.vy = 0;
+  n.physics.onGround = false;
   n.patrolState = null;
   n.play(s.clip ?? 'idle', 0);
 };
@@ -418,6 +423,19 @@ const prepareSpawnedDoor = (d) => {
   d.phys = physics.addStatic(d.mesh);
 };
 
+let marblePrepared = false;
+let marblePhys = null;
+const HAMMER = '/assets/tools/hammer.png';
+
+const prepareMarble = () => {
+  const el = brokenmarbleref?.current;
+  const mesh = el?.getObject3D('mesh');
+  if (!mesh) return;
+  marblePrepared = true;
+  el.object3D.updateMatrixWorld(true);
+  marblePhys = physics.addBox(el.object3D, new THREE.Box3().setFromObject(mesh));
+};
+
     const JUMP = 24; // see GRAVITY
     let JumpEffects = false;
 
@@ -557,13 +575,18 @@ const prepareSpawnedDoor = (d) => {
         if (progress_firstbar.current >= 100 && progress_secondbar.current >= 100 && !cine) startCine();
       }
 
-      if (e.code === 'KeyE') {
-  const h = props.find((p) => p.spawn.src === 'hammer' && p.el.object3D.visible);
-  if (h) {
-    PickUp({ current: h.el }, '/assets/tools/hammer.png', PICKUPDIST);
-    if (!h.el.object3D.visible) h.phys?.remove();
-  }
-}
+          if (e.code === 'KeyE') {
+      const h = props.find((p) => p.spawn.src === 'hammer' && p.el.object3D.visible);
+      if (h) {
+        PickUp({ current: h.el }, '/assets/tools/hammer.png', PICKUPDIST);
+        if (!h.el.object3D.visible) h.phys?.remove();
+      }
+    }
+
+      if (e.code === 'KeyE' && itemsref.current.includes(HAMMER) && IsHovered(brokenmarbleref, PICKUPDIST)) {
+        brokenmarbleref.current.object3D.visible = false;
+        marblePhys?.remove();
+      }
 
       if(e.code === 'ShiftLeft'){
         setAnimation(chooseref,'run' , 0.0001);
@@ -686,6 +709,8 @@ const prepareLand = (land) => {
   land.updateMatrixWorld(true);
   doubleSide(land);
   physics.addStatic(land);
+  // the map never moves: stop three.js from recomputing every node's matrix each frame
+  land.traverse((o) => { o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false; });
 };
 
 const PickUp = (ref, url, dist = PICKUPDIST) => {
@@ -808,18 +833,71 @@ const npcGround = (npc, dt) => {
     const POLICE_FIRST_BLOCKED = POLICE_SPAWNS.length - POLICE_LAST;
     let policeCool = 0;
 
-    const loop = (now) => {
-      raf = requestAnimationFrame(loop);
+    const lights = [];
+    let lightsSpawned = false;
+    const playerBox = new THREE.Box3();
+    const light_props_spawn = [
+          {
+        x: 63.93, y: 20.55, z: -61.05, yaw: -180,
+        fx: { x: 64.18, y: -0.2, z: -60.85 },
+        xMin: -90, xMax: -5, speed: 25,
+        zPerDeg: 1.3, maxTravel: 1000 ,
+        zDir: 1, 
+        respawn: { x: 65.09, y: 0.02, z: 0.92 },
+        cooldown: 2,
+      },
+      {
+  x: -64.12, y: 20.55, z: -61.05, yaw: -90,
+  fx: { x: -64.12, y: -0.2, z: -60.85 },
+  xMin: -90, xMax: -5, speed: 25,
+  zPerDeg: 1.41, maxTravel: 1000,
+  axis: 'x',
+  zDir: 1,
+  respawn: { x: 65.09, y: 0.02, z: 0.92 },
+  cooldown: 2,
+},
+{
+  x: -64.67, y: 20.55, z: 55.9, yaw: 360,
+  fx: { x: -64.67, y: -0.2, z: 55.9 },
+  xMin: -90, xMax: -5, speed: 25,
+  zPerDeg: 1.41, maxTravel: 1000,
+  zDir: -1,
+  respawn: { x: 65.09, y: 0.02, z: 0.92 },
+  cooldown: 2,
+},
+{
+  x: 63.73, y: 20.55, z: 55.6, yaw: 90,
+  fx: { x:63.73, y: -0.2, z:  55.6 },
+  xMin: -90, xMax: -5, speed: 25,
+  zPerDeg: 1.41, maxTravel: 1000,
+  axis: 'x',
+  zDir: -1,
+  respawn: { x: 65.09, y: 0.02, z: 0.92 },
+  cooldown: 2,
+},
+    ];
 
+    const step = (now) => {
       const dt = last !== 0 ? Math.min((now - last) / 1000, 0.1) : 0;
       last = now;
 
       if (pauseRef.current) return;
       if (!walkref.current?.object3D) return;
       if (!physics) return; // Rapier is still loading
-      for (let i = 0; i < npcs.length; i++) npcs[i].mixer.update(dt);
+      // animate only NPCs that are shown AND close: hidden / far ones keep their last pose
+      const pp0 = walkref.current.object3D.position;
+      for (let i = 0; i < npcs.length; i++) {
+        const n = npcs[i];
+        if (!n.el.object3D.visible) continue;
+        const q = n.el.object3D.position;
+        if ((q.x - pp0.x) ** 2 + (q.z - pp0.z) ** 2 > MIXER_FAR * MIXER_FAR) continue;
+        n.mixer.update(dt);
+      }
       for (let i = 0; i < policeNpcs.length; i++) policeNpcs[i].mixer.update(dt);
-            if (cine) {
+  
+      for (let i = 0; i < lights.length; i++) updateLight(THREE, lights[i], dt);
+   
+      if (cine) {
         const s = cine;
         const p = walkref.current.object3D.position;
         s.t += dt;
@@ -906,6 +984,8 @@ if (!barsDone) {
                 prompt = 'Bars broken! Need a sheet to climb down...';
               }
             }
+          } else if (IsHovered(brokenmarbleref, PICKUPDIST)) {
+            prompt = itemsref.current.includes(HAMMER) ? '[E] Break Rock' : 'Blocked. Need a hammer...';
           } else if (phase === 'day' && npcs.some((n) => n.isCellmate && IsHovered({ current: n.el }, NPC_HOVERDIST))) {
             prompt = '[E] Talk to Cellmate';
           } else if (phase === 'day' && npcs.some((n) => n.isMissionA && IsHovered({ current: n.el }, NPC_HOVERDIST))) {
@@ -1028,6 +1108,7 @@ if (!barsDone) {
       if (!chairsPrepared) prepareChairs();
 
       if (!doorPrepared) prepareDoor();
+      if (!marblePrepared) prepareMarble();
 
 if (!doorsSpawned) {
   const scn = document.querySelector('a-scene');
@@ -1059,6 +1140,17 @@ if (!propsSpawned && [tableref, sawmachineref, rackref , kitref].every((r) => r?
   }
 }
 
+if (!lightsSpawned && [lightref, lightEffectref].every((r) => r?.current?.getObject3D('mesh'))) {
+  const scn = document.querySelector('a-scene');
+  if (scn) {
+    lightsSpawned = true;
+    light_props_spawn.forEach((s) => {
+      const l = spawnLight(THREE, lightref, lightEffectref, scn, s);
+      if (l) { l.el.object3D.visible = l.fxEl.object3D.visible = phase === 'night'; lights.push(l); }
+    });
+  }
+}
+
       // doors / props shown or hidden since last frame -> colliders on / off (once per frame)
       physics.update();
 
@@ -1074,8 +1166,10 @@ if (!propsSpawned && [tableref, sawmachineref, rackref , kitref].every((r) => r?
 
       if (land) {
                 for (let i = 0; i < npcs.length; i++) {
-          if (npcs[i].patrolCfg && (phase === 'night' || !npcs[i].nightOnly)) npcPatrol(npcs[i], dt, npcs[i].patrolCfg);
-          else npcGround(npcs[i], dt);
+          const n = npcs[i];
+          if (!n.el.object3D.visible) continue;
+          if (n.patrolCfg && (phase === 'night' || !n.nightOnly)) npcPatrol(n, dt, n.patrolCfg);
+          else if (!n.physics.onGround) npcGround(n, dt); // a standing NPC never moves: ground it once, then no more rays
         }
         for (let i = 0; i < policeNpcs.length; i++) npcGround(policeNpcs[i], dt);
         if (phase === 'night') for (let i = 0; i < sleepernpcs.length; i++) sleepernpcs[i].mixer.update(dt);
@@ -1194,11 +1288,41 @@ if (!propsSpawned && [tableref, sawmachineref, rackref , kitref].every((r) => r?
           if (policeCool <= 0) { policeCool = 3; setChatStep('police'); }
         }
       }
-      console.log(walkref.current.object3D.position.x);
-      console.log(walkref.current.object3D.position.y);
-      console.log(walkref.current.object3D.position.z);
+     const lp = walkref.current.object3D.position;
+playerBox.min.set(lp.x - WALL_RADIUS, lp.y, lp.z - WALL_RADIUS);
+playerBox.max.set(lp.x + WALL_RADIUS, lp.y + CAM_H, lp.z + WALL_RADIUS);
+for (let i = 0; i < lights.length; i++) {
+  if (lightHitsPlayer(THREE, lights[i], playerBox, dt)) {
+    respawnPlayer(lights[i].respawn);
+    playerPhysics.nx = lp.x;
+    playerPhysics.nz = lp.z;
+    break;
+  }
+}
+      if (DEBUG_POS) console.log('[pos]', walkref.current.object3D.position.toArray());
     };
-    
+
+    const perf = { frames: 0, sum: 0, max: 0, t: 0 };
+    const loop = (now) => {
+      raf = requestAnimationFrame(loop);
+      if (!PERF_LOG) { step(now); return; }
+      const t0 = performance.now();
+      step(now);
+      const cost = performance.now() - t0;
+      perf.frames++;
+      perf.sum += cost;
+      if (cost > perf.max) perf.max = cost;
+      if (!perf.t) perf.t = now;
+      if (now - perf.t >= 2000) {
+        const info = document.querySelector('a-scene')?.renderer?.info;
+        console.info(
+          `[perf] ${Math.round((perf.frames * 1000) / (now - perf.t))} fps | game loop ${(perf.sum / perf.frames).toFixed(2)} ms avg, ${perf.max.toFixed(1)} ms max` +
+          ` | draw calls ${info?.render.calls} | triangles ${info?.render.triangles} | geometries ${info?.memory.geometries} | textures ${info?.memory.textures} | npcs ${npcs.length}`,
+        );
+        perf.frames = 0; perf.sum = 0; perf.max = 0; perf.t = now;
+      }
+    };
+
     raf = requestAnimationFrame(loop);
 
     return () => {
@@ -1207,6 +1331,7 @@ if (!propsSpawned && [tableref, sawmachineref, rackref , kitref].every((r) => r?
       npcs.forEach((n) => n.dispose());
       policeNpcs.forEach((n) => n.dispose());
       sleepernpcs.forEach((n) => n.dispose());
+      lights.forEach((l) => l.dispose());
       doors.forEach((d) => d.dispose());
       physics?.dispose();
       window.removeEventListener('keydown', down);

@@ -116,6 +116,29 @@ export const createPhysics = (THREE, R, { radius = 0.25, height = 1.7, stepUp = 
     };
   };
 
+  const addBox = (root, box) => {
+    const c = box.getCenter(new THREE.Vector3());
+    const s = box.getSize(new THREE.Vector3());
+    const entry = {
+      root,
+      colliders: [world.createCollider(R.ColliderDesc.cuboid(s.x / 2, s.y / 2, s.z / 2).setTranslation(c.x, c.y, c.z))],
+      enabled: true,
+      suppressed: false,
+    };
+    entries.add(entry);
+    dirty = true;
+
+    return {
+      suppress: (v) => { entry.suppressed = !!v; },
+      remove: () => {
+        if (!entries.delete(entry)) return;
+        entry.colliders.forEach((col) => world.removeCollider(col, false));
+        entry.colliders.length = 0;
+        dirty = true;
+      },
+    };
+  };
+
   /* ---------- player: one capsule + a kinematic character controller ---------- */
   const half = Math.max(height / 2 - radius, 0.01);
   const centerY = height / 2;
@@ -213,5 +236,5 @@ export const createPhysics = (THREE, R, { radius = 0.25, height = 1.7, stepUp = 
     world.free();
   };
 
-  return { world, addStatic, update, fall, move, groundY, dispose };
+    return { world, addStatic, addBox, update, fall, move, groundY, dispose };
 };

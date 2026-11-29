@@ -19,10 +19,11 @@ import Energy from "../Components/energy/page.jsx";
 import { Multiuserefnull } from "multi-useref";
 import EditMode from "../Components/editmode/page.jsx";
 
-const { intro: INTRO, night1: NIGHT1, morning1: MORNING1, night2: NIGHT2 } = DIALOGUES;
+const { night1: NIGHT1, morning1: MORNING1, night2: NIGHT2 } = DIALOGUES;
+const INTRO = [DIALOGUES.intro.join(' ')]; // the whole intro as one block
 const stripNote = (t) => t.replace(/\s*\(random item\)/gi, '');
 const KID = (DIALOGUES.morning2 ?? []).map(stripNote);
-const GANG = DIALOGUES.morning3 ?? [];
+const GANG = DIALOGUES['mission B'] ?? [];
 const MISSION_C_ANSWERS = (DIALOGUES['unknown C answers'] ?? []).map((t) => t.trim());
 const MISSION_C = DIALOGUES['mission C'] ?? [];
 const MISSION_A = DIALOGUES['mission A'] ?? [];
@@ -69,6 +70,23 @@ const stripSpeaker = (t) => t.replace(/^[^:]+:\s*/, '').trim();
 const FINAL_FORCE = stripSpeaker(FINAL[FINAL.length - 2] ?? '');
 const FINAL_LEAVE = stripSpeaker(FINAL[FINAL.length - 1] ?? '');
 const FINAL_PAY = 'Accept the deal.';
+
+/* ---------- Gustave voice clips ---------- */
+const VOICE_DIR = '/assets/speechaudio/Gustave/';
+const isGustave = (t) => /^\s*Gustave\s*:/i.test(t);
+const VOICE = {};
+const voiceBlock = (start, lines, clips, count = lines.length) => {
+  let n = 0;
+  for (let i = 0; i < count; i++) if (isGustave(lines[i]) && clips[n]) VOICE[start + i] = clips[n++];
+};
+INTRO.forEach((_, i) => { VOICE[i] = 'intro._slow10'; }); // one clip over the whole intro
+voiceBlock(INTRO.length, NIGHT1, ['firsttalkcellmate_1', 'firsttalkcellmate_2', 'firsttalkcellmate_3']);
+voiceBlock(MORNING1_AT, MORNING1, ['firstmorning_1'], MORNING1.length - 2);
+voiceBlock(NIGHT2_AT, NIGHT2, ['night2_1', 'night2_2', 'night2_3']);
+voiceBlock(KID_AT, KID, ['morning2_1'], KID.length - 2);
+voiceBlock(MISSION_A_AT, MISSION_A, ['mission_A_1', 'mission_A_2', 'mission_A_3']);
+voiceBlock(GANG_AT, GANG, ['mission_B_1', 'mission_B_2', 'mission_B_3'], GANG.length - 2);
+voiceBlock(FINAL_AT, FINAL, ['final_mission_1', 'final_mission_2', 'final_mission_3'], FINAL.length - 2);
 
 const OPTIONS = MORNING1.slice(-2).map((t) => t.trim());
 const KID_OPTIONS = KID.slice(-2).map((t) => t.trim());
@@ -128,7 +146,7 @@ const ENV = {
     ambient: { color: '#ffffff', intensity: 1.4 },
     sun: { color: '#fff1c9', intensity: 2.0 },
     fill: { color: '#bcd7ff', intensity: 0.7 },
-    cell: { color: '#ff9d47', intensity: 0.4 },
+    cell: { color: '#ff9d47', intensity: 1.6 },
   },
   night: {
     sky: '#131826',
@@ -136,7 +154,7 @@ const ENV = {
     ambient: { color: '#7a8fa6', intensity: 0.85 },
     sun: { color: '#ffecd2', intensity: 1.1 },
     fill: { color: '#38527a', intensity: 0.65 },
-    cell: { color: '#ff9d47', intensity: 1.2 },
+    cell: { color: '#ff9d47', intensity: 2.4 },
   },
 };
 
@@ -175,6 +193,31 @@ refs.onBarBroken = (bar) => {
   const [mapOpen, setMapOpen] = useState(false);
   const [interactPrompt, setInteractPrompt] = useState('');
   refs.NPC1pressE.current = chatStep >= 0 || npcList || mapOpen;
+
+  /* Gustave voice: a clip per voiced line; picked options set pendingVoice before changing the step */
+  const voiceRef = useRef(null);
+  const voiceName = useRef(null);
+  const pendingVoice = useRef(null);
+  const stopVoice = () => {
+    voiceRef.current?.pause();
+    voiceRef.current = null;
+    voiceName.current = null;
+  };
+  const playVoice = (name) => {
+    stopVoice();
+    const a = new Audio(encodeURI(VOICE_DIR + name + '.mp3'));
+    a.onended = () => { if (voiceRef.current === a) voiceName.current = null; };
+    voiceRef.current = a;
+    voiceName.current = name;
+    a.play().catch(() => {});
+  };
+  useEffect(() => {
+    const v = pendingVoice.current ?? VOICE[chatStep];
+    pendingVoice.current = null;
+    if (v) { if (v !== voiceName.current) playVoice(v); }
+    else if (chatStep < 0 || !HOLD.includes(chatStep)) stopVoice();
+  }, [chatStep]);
+  useEffect(() => stopVoice, []);
 
   const [dealerStock, setDealerStock] = useState(() => initialStock(getDealer(1)));
 
@@ -398,11 +441,13 @@ const missionBLocked = () => refs.missionRef.current !== 'won';
   };
 
   const pick = (i) => {
+    pendingVoice.current = i === 0 ? 'acceptmission' : 'rejectmission';
     refs.dealRef.current = i === 0 ? 'accepted' : 'refused';
     setChatStep(REPLY_AT + i);
   };
 
   const pickKid = (i) => {
+    pendingVoice.current = i === 0 ? 'acceptmission' : 'rejectmission';
     refs.kidDealRef.current = i === 0 ? 'accepted' : 'refused';
     setChatStep(KID_REPLY_AT + i);
   };
@@ -417,6 +462,7 @@ const missionBLocked = () => refs.missionRef.current !== 'won';
   };
 
 const pickMissionC = (i) => {
+  pendingVoice.current = 'mission_C_option_' + (i + 1);
   const wood = itemKey('wood');
   let answer = 2;
 
@@ -448,6 +494,7 @@ const pickMissionC = (i) => {
 
   const pickFinal = (i) => {
     const choice = finalChoices()[i]?.id;
+    pendingVoice.current = choice === 'force' ? 'final_mission_4' : choice === 'leave' ? 'final_mission_5' : null;
     if (choice === 'force') {
       setChatStep(FIGHT_C_AT);
       return;
@@ -542,7 +589,6 @@ const pickMissionC = (i) => {
           pointerEvents: 'none',
           zIndex: 5,
           background: 'linear-gradient(180deg, rgba(10, 18, 42, 0.72) 0%, rgba(5, 8, 20, 0.85) 100%)',
-          mixBlendMode: 'multiply',
           opacity: phase === 'night' ? 0.82 : 0,
           transition: 'opacity 2.5s ease-in-out',
         }}

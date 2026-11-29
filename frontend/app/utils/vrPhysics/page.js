@@ -432,3 +432,89 @@ export const spawnSleep = (THREE, sourceRef, sceneEl, { x, y, z, yaw = 0, scale 
     },
   };
 };
+
+/*------------------------------------------------------------------
+  spawnLight - ضوء دوّار (X) + beam بينزلق على z مع الدوران
+  lightSrcRef / fxSrcRef : ref لـ lightref و lightEffectref (مصدر الـ glb)
+  cfg : {
+    x, y, z, yaw        موقع ودوران الضوء
+    fx: {x, y, z}       موقع الـ beam عند البداية (z = نقطة الصفر)
+    xMin, xMax          زاوية الدوران على X بالدرجات
+    speed               درجة/ثانية
+    zPerDeg, maxTravel  كل 1° = zPerDeg على z، وأقصى مسافة بالـ blocks
+    zDir                -1 = z بتنقص (الافتراضي) ، 1 = بتزيد
+    respawn {x,y,z}     وين يرجع اللاعب لما ينصاب
+    cooldown            ثواني بين إصابة وإصابة
+  }
+------------------------------------------------------------------*/
+export const spawnLight = (THREE, lightSrcRef, fxSrcRef, sceneEl, cfg ) => {
+  const {
+    x, y, z, yaw = 0,
+    fx,
+    xMin = -90, xMax = -30, speed = 15,
+    zPerDeg = 0.5, maxTravel = 10, zDir = -1, axis = 'z', reverse = false,
+    respawn, cooldown = 2,
+  } = cfg;
+
+  const lightSrc = lightSrcRef?.current?.getObject3D('mesh');
+  const fxSrc = fxSrcRef?.current?.getObject3D('mesh');
+  if (!lightSrc || !fxSrc || !sceneEl) return null;
+
+  // clone بدون re-center، عشان يدور حول الـ pivot الأصلي للموديل
+  const make = (src, p, yawDeg) => {
+    const mesh = src.clone(true);
+    mesh.visible = true;
+    const el = document.createElement('a-entity');
+    el.setAttribute('position', { x: p.x, y: p.y, z: p.z });
+    el.setAttribute('rotation', { x: 0, y: yawDeg, z: 0 });
+    sceneEl.appendChild(el);
+    el.setObject3D('mesh', mesh);
+    // A-Frame بيطبق الـ attributes بعد شوي، فنكتبها مباشرة كمان
+    el.object3D.position.set(p.x, p.y, p.z);
+    el.object3D.rotation.set(0, THREE.MathUtils.degToRad(yawDeg), 0);
+    return { el, mesh };
+  };
+
+  const light = make(lightSrc, { x, y, z }, yaw);
+  const beam = make(fxSrc, fx, 0);
+    const rMin = THREE.MathUtils.degToRad(xMin);
+  const rMax = THREE.MathUtils.degToRad(xMax);
+  light.el.object3D.rotation.x = reverse ? rMax : rMin;
+
+  return {
+    el: light.el,
+    fxEl: beam.el,
+    fxMesh: beam.mesh,
+    fx, respawn, cooldown, axis, speed: THREE.MathUtils.degToRad(speed),
+     xMin: rMin, xMax: rMax, reverse,
+    zPerDeg, maxTravel, zDir,
+    dir: 1, cool: 0, travel: -1, box: null,
+    dispose: () => { light.el.remove(); beam.el.remove(); },
+  };
+};
+
+// بتنادى كل frame
+export const updateLight = (THREE, l, dt) => {
+  const r = l.el.object3D.rotation;
+  if (r.x < l.xMin || r.x > l.xMax) r.x = l.xMin;
+  r.x += l.dir * l.speed * dt;
+  if (r.x >= l.xMax) { r.x = l.xMax; l.dir = -1; }
+  else if (r.x <= l.xMin) { r.x = l.xMin; l.dir = 1; }
+  const deg = THREE.MathUtils.radToDeg(l.reverse ? l.xMax - r.x : r.x - l.xMin);
+  const travel = Math.min(deg * l.zPerDeg, l.maxTravel);
+    l.fxEl.object3D.position[l.axis] = l.fx[l.axis] + l.zDir * travel;
+  if (travel !== l.travel) { l.travel = travel; l.box = null; } // الـ box بينحسب من جديد
+};
+
+// true إذا الـ beam لمس اللاعب (وبيبدأ الـ cooldown)
+export const lightHitsPlayer = (THREE, l, playerBox, dt) => {
+  l.cool -= dt;
+  if (l.cool > 0 || !l.fxEl.object3D.visible) return false;
+  if (!l.box) {
+    l.fxEl.object3D.updateMatrixWorld(true);
+    l.box = new THREE.Box3().setFromObject(l.fxMesh);
+  }
+  if (!l.box.intersectsBox(playerBox)) return false;
+  l.cool = l.cooldown;
+  return true;
+};
