@@ -5,7 +5,7 @@ import { Addscene, Delscene, Addassetitem, Addentity } from 'aframe-tags-helper'
 const S = 'main';
 
 const ASSETS = [
-  ['landModel', '/assets/finalmap1.6.glb'],
+  ['landModel', '/assets/finalmap1.7.glb'],
   ['prisonerModel', '/assets/prisoner/prisoner.glb'],
   ['nestedprisonerModel', '/assets/prisoner/nestedActionFinalprisoner1.1.glb'],
   ['idleprisonerModel', '/assets/prisoner/idle.glb'],
@@ -45,6 +45,7 @@ const ASSETS = [
   ['brokenmarbleModel' , '/assets/dirtTunnel/brokenrook.glb'],
   ['lightModel' , '/assets/lights/light.glb'],
   ['lightEffectModel' , '/assets/lights/lighteffect.glb'],
+  ['plateModel', '/assets/kitchentools/plate.glb'],
 ];
 
 // 2.4 = the two identical cell lights that used to be here, merged into one (one dynamic light less on every pixel)
@@ -93,7 +94,7 @@ const ENTITIES = [
 ['brokenmarbleref' , {'gltf-model' : '#brokenmarbleModel' , visible : true , position : "65.24 0.02 -35.63" , rotation: '0 0 0'}],
 ['lightEffectref', { 'gltf-model': '#lightEffectModel', visible: 'false' }],
 ['lightref', { 'gltf-model': '#lightModel', visible: 'false' }],
-
+['plateref', { 'gltf-model': '#plateModel', visible: 'false' }],
 ];
 
 export default function MainComponents({ refs }) {
@@ -125,7 +126,7 @@ export default function MainComponents({ refs }) {
     Addentity(S, null, 'env-cell', { light: LIGHT_CELL, position: '3.4 4.5 0' });
 
     // Player rig
-    refs.walkref.current = Addentity(S, null, 'walkref', { position: '17.52 0 5.6' });
+    refs.walkref.current = Addentity(S, null, 'walkref', { position: '3.6, 2.4, 0' });
     refs.camref.current = Addentity(S, 'walkref', 'camref', { camera: '', position: '0 1.4 0' });
     refs.chooseref.current = Addentity(S, 'walkref', 'chooseref', {
       scale: '0.9 0.9 0.9',

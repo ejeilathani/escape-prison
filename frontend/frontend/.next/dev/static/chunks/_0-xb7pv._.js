@@ -2858,7 +2858,7 @@ function MainComponents({ refs }) {
             });
             // Player rig
             refs.walkref.current = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$aframe$2d$tags$2d$helper$2f$src$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Addentity"])(S, null, 'walkref', {
-                position: '17.52 0 5.6'
+                position: '3.6 2.4 0'
             });
             refs.camref.current = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$aframe$2d$tags$2d$helper$2f$src$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Addentity"])(S, 'walkref', 'camref', {
                 camera: '',
@@ -4478,7 +4478,7 @@ function useVRGameLoop(refs, itemsref, setItems, pauseRef, timerRef, setPause, s
                     x: 0.85,
                     y: 2.8,
                     z: -5.11,
-                    yaw: 0,
+                    yaw: 130,
                     scale: 0.9,
                     clip: 'idle',
                     patrol: {
@@ -4492,7 +4492,7 @@ function useVRGameLoop(refs, itemsref, setItems, pauseRef, timerRef, setPause, s
                     x: 5.88,
                     y: 2.8,
                     z: -10.56,
-                    yaw: 0,
+                    yaw: 130,
                     scale: 0.9,
                     clip: 'idle',
                     patrol: {
@@ -4781,7 +4781,7 @@ function useVRGameLoop(refs, itemsref, setItems, pauseRef, timerRef, setPause, s
                     src: 'toolkit'
                 },
                 {
-                    x: 38.52,
+                    x: 38.62,
                     y: 0,
                     z: -9.04,
                     yaw: 50,
@@ -4918,8 +4918,14 @@ function useVRGameLoop(refs, itemsref, setItems, pauseRef, timerRef, setPause, s
                         DOOR_SPAWNS[0].yaw = CELL_YAW;
                         rebuildCellDoor();
                     }
-                    const el = celldoorref?.current;
-                    if (el) el.object3D.visible = !open;
+                    [
+                        celldoorref,
+                        buildingdoorref
+                    ].forEach({
+                        "useVRGameLoop.useEffect.setDoor": (r)=>{
+                            if (r?.current) r.current.object3D.visible = false;
+                        }
+                    }["useVRGameLoop.useEffect.setDoor"]); // the source door models stay hidden, only their clones are shown
                     doors.forEach({
                         "useVRGameLoop.useEffect.setDoor": (d)=>{
                             if (!d.spawn.cell) return;
@@ -5006,7 +5012,7 @@ function useVRGameLoop(refs, itemsref, setItems, pauseRef, timerRef, setPause, s
                     n.play(s.clip ?? 'idle', 0);
                 }
             }["useVRGameLoop.useEffect.resetNpc"];
-            const TELEPORT_DISABLED = true;
+            const TELEPORT_DISABLED = false;
             const respawnPlayer = {
                 "useVRGameLoop.useEffect.respawnPlayer": (spawn = CELL_SPAWN)=>{
                     searchT = 0;

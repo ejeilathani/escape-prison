@@ -18,6 +18,7 @@ import POLICE_JSON from "@/public/data/policestatments.json";
 import Energy from "../Components/energy/page.jsx";
 import { Multiuserefnull } from "multi-useref";
 import EditMode from "../Components/editmode/page.jsx";
+import MissionHUD from "../Components/missionhud/page.jsx";
 
 const { night1: NIGHT1, morning1: MORNING1, night2: NIGHT2 } = DIALOGUES;
 const INTRO = [DIALOGUES.intro.join(' ')]; // the whole intro as one block
@@ -28,6 +29,7 @@ const MISSION_C_ANSWERS = (DIALOGUES['unknown C answers'] ?? []).map((t) => t.tr
 const MISSION_C = DIALOGUES['mission C'] ?? [];
 const MISSION_A = DIALOGUES['mission A'] ?? [];
 const FINAL = DIALOGUES['final mission'] ?? [];
+const MORNING4 = DIALOGUES.morning4 ?? [];
 const MAP_KEY = itemKey('map');
 const POLICE = POLICE_JSON.police ?? [];
 const POLICE_ACTION = POLICE_JSON.police_action ?? [];
@@ -47,6 +49,7 @@ const SENTENCES = [
   ...MISSION_C,
   ...MISSION_A,
   ...FINAL,
+  ...MORNING4,
 ];
 
 const MORNING1_AT = INTRO.length + NIGHT1.length;
@@ -64,6 +67,8 @@ const MISSION_A_END = MISSION_A_AT + MISSION_A.length;
 /* ---------- final mission (the Cook sells the map) ---------- */
 const FINAL_AT = MISSION_A_END;
 const FINAL_END = FINAL_AT + FINAL.length;
+const MORNING4_AT = FINAL_END;
+const MORNING4_END = MORNING4_AT + MORNING4.length;
 const FINAL_CHOICE_AT = FINAL_END - 2;
 const FINAL_COST = [{ id: 'wood', qty: 3 }, { id: 'toothpaste', qty: 3 }, { id: 'tobacco', qty: 2 }] ;
 const stripSpeaker = (t) => t.replace(/^[^:]+:\s*/, '').trim();
@@ -72,14 +77,27 @@ const FINAL_LEAVE = stripSpeaker(FINAL[FINAL.length - 1] ?? '');
 const FINAL_PAY = 'Accept the deal.';
 
 /* ---------- Gustave voice clips ---------- */
-const VOICE_DIR = '/assets/speechaudio/Gustave/';
+const VOICE_ROOT = '/assets/speechaudio/';
+const VOICE_DIR = VOICE_ROOT + 'Gustave/';
+const CELLMATE_DIR = 'cellmate/'; // clips named <block>_<day>_<n>, e.g. cellmate/night_1_1.mp3 (day 1, 1st cellmate line)
+const DEALER_DIR = 'Dealer/'; // clips named <block>_<day>_<n>, e.g. Dealer/morning_1_1.mp3
 const isGustave = (t) => /^\s*Gustave\s*:/i.test(t);
 const VOICE = {};
 const voiceBlock = (start, lines, clips, count = lines.length) => {
   let n = 0;
   for (let i = 0; i < count; i++) if (isGustave(lines[i]) && clips[n]) VOICE[start + i] = clips[n++];
 };
-INTRO.forEach((_, i) => { VOICE[i] = 'intro._slow10'; }); // one clip over the whole intro
+const isCellmate = (t) => /^\s*cell\s*mate\s*:/i.test(t);
+const cellmateBlock = (start, lines, clips) => {
+  let n = 0;
+  lines.forEach((l, i) => { if (isCellmate(l) && clips[n]) VOICE[start + i] = CELLMATE_DIR + clips[n++]; });
+};
+const isDealerLine = (t) => /^\s*dealer\s*:/i.test(t);
+const dealerBlock = (start, lines, clips) => {
+  let n = 0;
+  lines.forEach((l, i) => { if (isDealerLine(l) && clips[n]) VOICE[start + i] = DEALER_DIR + clips[n++]; });
+};
+INTRO.forEach((_, i) => { VOICE[i] = 'intro'; }); // one clip over the whole intro
 voiceBlock(INTRO.length, NIGHT1, ['firsttalkcellmate_1', 'firsttalkcellmate_2', 'firsttalkcellmate_3']);
 voiceBlock(MORNING1_AT, MORNING1, ['firstmorning_1'], MORNING1.length - 2);
 voiceBlock(NIGHT2_AT, NIGHT2, ['night2_1', 'night2_2', 'night2_3']);
@@ -87,7 +105,11 @@ voiceBlock(KID_AT, KID, ['morning2_1'], KID.length - 2);
 voiceBlock(MISSION_A_AT, MISSION_A, ['mission_A_1', 'mission_A_2', 'mission_A_3']);
 voiceBlock(GANG_AT, GANG, ['mission_B_1', 'mission_B_2', 'mission_B_3'], GANG.length - 2);
 voiceBlock(FINAL_AT, FINAL, ['final_mission_1', 'final_mission_2', 'final_mission_3'], FINAL.length - 2);
-
+cellmateBlock(INTRO.length, NIGHT1, ['night_1_1', 'night_1_2', 'night_1_3']);
+cellmateBlock(MORNING1_AT, MORNING1, ['morning_1_1', 'morning_1_2']);
+cellmateBlock(NIGHT2_AT, NIGHT2, ['night_2_1', 'night_2_2', 'night_2_3']);
+dealerBlock(MORNING1_AT, MORNING1, ['morning_1_1', 'morning_1_2', 'morning_1_3']);
+dealerBlock(MORNING4_AT, MORNING4, ['morning_4_1', 'morning_4_2', 'morning_4_3']);
 const OPTIONS = MORNING1.slice(-2).map((t) => t.trim());
 const KID_OPTIONS = KID.slice(-2).map((t) => t.trim());
 const GANG_OPTIONS = GANG.slice(-2).map((t) => t.trim());
@@ -132,6 +154,7 @@ const STOPS = [
   MISSION_A_AT,
   MISSION_A_END,
   FINAL_END,
+  MORNING4_END,
    POLICE_ACTION_AT + POLICE_ACTION.length,
   POLICE_AFTER_LEAVE_AT,
 ];
@@ -158,6 +181,68 @@ const ENV = {
   },
 };
 
+/* -------------------------------------------------------------------------
+   MISSIONS - fill in `text` for each mission to show what the player must do.
+   Each `text` is intentionally left empty so you can fill it in later
+   (the HUD card shows only the label until a text is written).
+   Keys are switched by setMission(key): from this page (deals / fights) and from
+   useVRGameLoop (morning1 at day start, breakRock after the escape, escape after
+   the rock is broken). If the spotlight (lightEffect) touches the player the
+   current mission is rolled back to its start (checkpoint in useVRGameLoop).
+   -------------------------------------------------------------------------*/
+const MISSIONS = {
+  night1: {
+    id: 'night1',
+    label: 'Night 1',
+    text: '',
+  },
+  morning1: {
+    id: 'morning1',
+    label: 'Morning 1',
+    text: '',
+  },
+  missionA: {
+    id: 'missionA',
+    label: 'Mission A',
+    text: '',
+  },
+  night2: {
+    id: 'night2',
+    label: 'Night 2',
+    text: '',
+  },
+  missionB: {
+    id: 'missionB',
+    label: 'Mission B',
+    text: '',
+  },
+  missionC: {
+    id: 'missionC',
+    label: 'Mission C',
+    text: '',
+  },
+  missionFinal: {
+    id: 'missionFinal',
+    label: 'Final Mission',
+    text: '',
+  },
+  breakBars: {
+    id: 'breakBars',
+    label: 'Window Bars',
+    text: '',
+  },
+  breakRock: {
+    id: 'breakRock',
+    label: 'Spotlight & Rock',
+    text: '',
+  },
+  escape: {
+    id: 'escape',
+    label: 'Escape',
+    text: '',
+  },
+};
+
 export default function VRScence() {
 const refs = Multiuserefnull({ NPC1pressE: false, energyref: 100 });
 refs.onBarBroken = (bar) => {
@@ -173,10 +258,13 @@ refs.onBarBroken = (bar) => {
   const [phase, setPhase] = useState('night');
   const timerRef = useRef(null);
 
+  const [lightLost, setLightLost] = useState(false);
+  const lightLostTimerRef = useRef(null);
+
   useEffect(() => {
-    pauseRef.current = pause || intro;
+    pauseRef.current = pause || intro || lightLost;
     timerRef.current = interialtimer;
-  }, [pause, interialtimer, intro]);
+  }, [pause, interialtimer, intro, lightLost]);
 
   // Loading screen fade out once scene initializes
   useEffect(() => {
@@ -205,7 +293,7 @@ refs.onBarBroken = (bar) => {
   };
   const playVoice = (name) => {
     stopVoice();
-    const a = new Audio(encodeURI(VOICE_DIR + name + '.mp3'));
+    const a = new Audio(encodeURI((name.startsWith(CELLMATE_DIR) || name.startsWith(DEALER_DIR) ? VOICE_ROOT : VOICE_DIR) + name + '.mp3'));
     a.onended = () => { if (voiceRef.current === a) voiceName.current = null; };
     voiceRef.current = a;
     voiceName.current = name;
@@ -269,6 +357,43 @@ refs.onBarBroken = (bar) => {
   const [energy, setEnergy] = useState(100);
   const fighting = chatStep === FIGHT_AT || chatStep === FIGHT_B_AT || chatStep === FIGHT_C_AT;
 
+  /* ---- mission HUD state ---- */
+  const [currentMission, setCurrentMission] = useState(null);
+  const currentMissionRef = useRef(null);
+
+  const setMission = (key) => {
+    if (key === 'missionFinal' && !morning4Done.current) key = 'morning4';
+    if (refs.activeMissionKeyRef.current === key) return;
+    refs.activeMissionKeyRef.current = key;
+    const m = key ? (MISSIONS[key] ?? null) : null;
+    currentMissionRef.current = m;
+    setCurrentMission(m);
+  };
+
+  const dismissLightLost = () => {
+    if (lightLostTimerRef.current) {
+      clearTimeout(lightLostTimerRef.current);
+      lightLostTimerRef.current = null;
+    }
+    setLightLost(false);
+  };
+
+  /* called by useVRGameLoop when lightEffect touches the player */
+  const onLightHitPlayer = () => {
+    setLightLost(true);
+    if (lightLostTimerRef.current) clearTimeout(lightLostTimerRef.current);
+    lightLostTimerRef.current = setTimeout(() => {
+      lightLostTimerRef.current = null;
+      setLightLost(false);
+    }, 1800);
+  };
+
+  useEffect(() => () => {
+    if (lightLostTimerRef.current) clearTimeout(lightLostTimerRef.current);
+  }, []);
+
+  refs.currentMissionRef = currentMissionRef;
+  refs.setEnergy = setEnergy;
   useEffect(() => {
     if (phase === 'day') {
       refs.energyref.current = 100;
@@ -284,7 +409,16 @@ refs.onBarBroken = (bar) => {
   }, [fighting]);
 
   const morningDone = useRef(false);
+  const morning4Done = useRef(false);
+  refs.morning4DoneRef = morning4Done;
   const night2Done = useRef(false);
+  refs.morningDoneRef = morningDone;
+
+  useEffect(() => {
+    if (!intro && !currentMissionRef.current) {
+      setMission(phase === 'day' ? 'morning1' : 'night1');
+    }
+  }, [intro, phase]);
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('continue') === '1') {
@@ -298,12 +432,20 @@ refs.onBarBroken = (bar) => {
     if (phase === 'night' && morningDone.current && !night2Done.current) {
       night2Done.current = true;
       setChatStep(NIGHT2_AT);
+      setMission('night2');
     }
   }, [phase]);
 
 const missionBLocked = () => refs.missionRef.current !== 'won';
 
   const talk = (v) => {
+    if (v === 'morning4') {
+      if (morning4Done.current || !MORNING4.length) return;
+      morning4Done.current = true;
+      if (refs.activeMissionKeyRef.current === 'morning4') setMission('missionFinal');
+      setChatStep(MORNING4_AT);
+      return;
+    }
     if (v === 'morning') {
       if (!morningDone.current) {
         morningDone.current = true;
@@ -421,6 +563,7 @@ const missionBLocked = () => refs.missionRef.current !== 'won';
     if (won) {
       lastActionsRef.current.push('missionA');
       setItems((p) => [...p, itemKey('tobacco')]);
+      setMission(phase === 'day' ? 'missionB' : 'night2');
     }
     setChatStep(-1);
   };
@@ -430,25 +573,35 @@ const missionBLocked = () => refs.missionRef.current !== 'won';
     if (won) {
       lastActionsRef.current.push('missionB');
       setItems((p) => [...p, itemKey(KID_REWARDS[Math.floor(Math.random() * KID_REWARDS.length)])]);
+      setMission(
+        refs.missionCRef.current !== 'won'
+          ? 'missionC'
+          : (!itemsref.current.includes(MAP_KEY) ? 'missionFinal' : 'breakBars')
+      );
     }
     setChatStep(-1);
   };
 
   const endFightC = (won) => {
     refs.missionFinalRef.current = won ? 'won' : 'lost';
-    if (won) setItems((p) => [...p, MAP_KEY]);
+    if (won) {
+      setItems((p) => [...p, MAP_KEY]);
+      setMission('breakBars');
+    }
     setChatStep(-1);
   };
 
   const pick = (i) => {
     pendingVoice.current = i === 0 ? 'acceptmission' : 'rejectmission';
     refs.dealRef.current = i === 0 ? 'accepted' : 'refused';
+    if (i === 0) setMission('missionA');
     setChatStep(REPLY_AT + i);
   };
 
   const pickKid = (i) => {
     pendingVoice.current = i === 0 ? 'acceptmission' : 'rejectmission';
     refs.kidDealRef.current = i === 0 ? 'accepted' : 'refused';
+    if (i === 0) setMission('missionB');
     setChatStep(KID_REPLY_AT + i);
   };
 
@@ -458,6 +611,11 @@ const missionBLocked = () => refs.missionRef.current !== 'won';
       return;
     }
     refs.missionBRef.current = 'failed';
+    setMission(
+      refs.missionCRef.current !== 'won'
+        ? 'missionC'
+        : (!itemsref.current.includes(MAP_KEY) ? 'missionFinal' : 'breakBars')
+    );
     setChatStep(-1);
   };
 
@@ -478,6 +636,7 @@ const pickMissionC = (i) => {
     answer = 1;
     refs.missionCRef.current = 'won';
     lastActionsRef.current.push('missionC');
+    setMission(!itemsref.current.includes(MAP_KEY) ? 'missionFinal' : 'breakBars');
   } else {
     refs.missionCRef.current = 'lost';
   }
@@ -511,6 +670,7 @@ const pickMissionC = (i) => {
         return [...next, MAP_KEY];
       });
       refs.missionFinalRef.current = 'won';
+      setMission('breakBars');
       setChatStep(-1);
       return;
     }
@@ -529,7 +689,9 @@ const pickMissionC = (i) => {
     setPhase,
     setNpcList,
     setInteractPrompt,
-    onPoliceAction
+    onPoliceAction,
+    onLightHitPlayer,
+    setMission
   );
 
     useEffect(() => {
@@ -689,6 +851,12 @@ const pickMissionC = (i) => {
       )}
 
 {<EditMode />}
+      <MissionHUD
+        mission={currentMission}
+        hidden={pause || intro || npcList || mapOpen || fighting}
+        lightLost={lightLost}
+        onDismissLost={dismissLightLost}
+      />
     </div>
 );
 }

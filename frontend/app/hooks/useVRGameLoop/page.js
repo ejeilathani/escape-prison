@@ -15,10 +15,11 @@ import {
 } from "@/app/utils/vrPhysics/page";
 import { loadRapier, createPhysics, FORCE_DOUBLE_SIDE } from "@/app/utils/vrPhysics/rapier";
 
-export function useVRGameLoop(refs, itemsref, setItems, pauseRef, timerRef, setPause, setinterialtimer , setChatStep, setPhase, setNpcList, setInteractPrompt, onPoliceAction) {
+export function useVRGameLoop(refs, itemsref, setItems, pauseRef, timerRef, setPause, setinterialtimer , setChatStep, setPhase, setNpcList, setInteractPrompt, onPoliceAction, onLightHitPlayer, setMission) {
   /*------------Thermometer-----------*/
     const progress_firstbar = useRef(0);
     const progress_secondbar = useRef(0);
+    const progress_rock = useRef(0);
   useEffect(() => {
     require('aframe');
     require('aframe-extras');
@@ -34,7 +35,7 @@ export function useVRGameLoop(refs, itemsref, setItems, pauseRef, timerRef, setP
       landref, saveRef, chooseref ,solidbarref , solidbarref1 , solidbarref2 , rasptool , brokensolidref ,brokensolidref1,
       progressfillref , alertfillref , roperef , coverref , chairref1 , chairref2 , chairref3 , NPC1pressE , npcpoliceref ,npcsetref  , celldoorref, 
     sleepref , buildingdoorref , idlesetref ,tableref, sawmachineref , kitref , rackref , logref , idleprisonerref , idlepoliceref , stoveref , spaghettiref  ,unknowncanref , tomatoref ,beansref , checkencanref
-     , hammerref , halfmarbleref , marbleref , lightref , lightEffectref } = refs;
+     , hammerref ,brokenmarbleref, halfmarbleref , marbleref , lightref , lightEffectref  , plateref } = refs;
 
     
     const footstepSounds = [
@@ -61,7 +62,7 @@ export function useVRGameLoop(refs, itemsref, setItems, pauseRef, timerRef, setP
       new Audio('/assets/menuaudio/launch_dnmenu1.wav'),
     ];
 
-
+    const hammerSound = new Audio('/assets/tools/toolsSoundeffect/dragon-studio-hammer-smash-effect-382731.mp3');
     /*--------------------Subclips setup & animation-mixer-----------------*/
     let clipsReady = false;
     let policeReady = false;
@@ -104,14 +105,14 @@ export function useVRGameLoop(refs, itemsref, setItems, pauseRef, timerRef, setP
 
     let policeSpawned = false;
     const POLICE_SPAWNS = [
-      { x: 0.85, y: 2.8, z: -5.11, yaw: 0, scale: 0.9, clip: 'idle' , patrol: { walkDistance:12, walkSpeed: 1.2, idleTime: 3 ,  nightYaw: 230  } },
-      { x: 5.88, y: 2.8, z: -10.56, yaw: 0, scale: 0.9, clip: 'idle' , patrol: { walkDistance: 12, walkSpeed: 1.2, idleTime: 3 ,  nightYaw: 230  } },
-      { x: 5.07, y: 0.09, z: -9.15, yaw: 50, scale: 0.9, clip: 'idle' },
-      { x: 2.42, y: 0.09, z: -6.12, yaw: 50, scale: 0.9, clip: 'idle' },
-      { x: -37.37, y: 0, z:-31.12, yaw: 50, scale: 0.9, clip: 'idle' },
-      { x: 0.811, y: 0, z:-7.53, yaw: -130, scale: 0.9, clip: 'idle' },
-      { x: 2.267, y: 0, z:-29.55, yaw: -45, scale: 0.9, clip: 'idle' },
-      { x: -39.6, y: 0, z:-11.24, yaw: 135, scale: 0.9, clip: 'idle' },
+      { x: 0.85, y: 2.8, z: -5.11, yaw: 230, scale: 0.8, clip: 'idle' , patrol: { walkDistance:12, walkSpeed: 1.2, idleTime: 3 ,  nightYaw: 0  } },
+      { x: 5.88, y: 2.8, z: -10.56, yaw:230, scale: 0.8, clip: 'idle' , patrol: { walkDistance: 12, walkSpeed: 1.2, idleTime: 3 ,  nightYaw: 0  } },
+      { x: 5.07, y: 0.09, z: -9.15, yaw: 50, scale: 0.8, clip: 'idle' },
+      { x: 2.42, y: 0.09, z: -6.12, yaw: 50, scale: 0.8, clip: 'idle' },
+      { x: -41.12, y: 0, z:-29.42, yaw: 50, scale: 0.8, clip: 'idle' },
+      { x: 0.811, y: 0, z:-7.53, yaw: -130, scale: 0.8, clip: 'idle' },
+      { x: 2.267, y: 0, z:-29.55, yaw: -45, scale: 0.8, clip: 'idle' },
+      { x: -36.95, y: 0, z:-9.49, yaw: 140, scale: 0.8, clip: 'idle' },
     ];
 
 
@@ -128,6 +129,16 @@ const PRISON_SPAWN = { x : 3.4 , y : 2.6 , z : 0 };
 let searchT = 0;
 let searchCool = 0;
 const WORK_SKIP = 30;  
+const WORK_ENERGY = 50;
+const addEnergy = (v) => {
+  const e = Math.min(100, Math.max(0, (refs.energyref?.current ?? 100) + v));
+  refs.energyref.current = e;
+  if (typeof refs.setEnergy === 'function') refs.setEnergy(e);
+};
+const setPlate = (show) => {
+  const p = props.find((x) => x.spawn.src === 'plate');
+  if (p) p.el.object3D.visible = show;
+};
 let worked = false; 
 let searchedOk = false;
 let leftWorkshop = false;
@@ -142,9 +153,9 @@ let insideDx = 0, insideDz = 0;
   { x: 16.88, y: 0.09, z:2.75, yaw: -40, scale: 0.8, cell: true, src: 'building', clip : '' },
   { x: 12.67, y: 0.09, z:-45.4, yaw: 50, scale: 0.8, cell: true, src: 'building', clip : '' },
   { x: -50.73, y: 0.09, z:3.2, yaw: 50, scale: 0.8, cell: true, src: 'building', clip : '' },
-  { x: -52.4, y: 0.09, z:-42.15, yaw: -40, scale: 0.8, cell: true, src: 'building', clip : '' },
-  { x: -39.6, y: 0.09, z:-29.8, yaw: -200, scale: 0.8, cell: true, src: 'building', clip : 'doorAction'},
-  { x: -38.25, y: 0.09, z:-9.7, yaw: -120, scale: 0.8, cell: true, src: 'building', clip : 'doorAction'},
+  { x: -53.75, y: 0.09, z:-43.2, yaw: -40, scale: 0.8, cell: true, src: 'building', clip : '' },
+  { x: -39.4, y: 0.09, z:-32.4, yaw: -200, scale: 0.8, cell: true, src: 'building', clip : 'doorAction'},
+  { x: -40.05, y: 0.09, z:-11.4, yaw: -120, scale: 0.8, cell: true, src: 'building', clip : 'doorAction'},
 ];
 
 const props = [];
@@ -163,9 +174,10 @@ const PROP_SPAWNS = [
   { x: 32.3, y: 0, z: -14.06, yaw: -37, scale: 1.2, src: 'rack' },
   { x: 34.09, y: 0, z: -12.65, yaw:-37, scale: 1.2, src: 'rack' },
   { x: 34.09, y: 0.5, z: -12.65, yaw:-37, scale: 0.7, src: 'toolkit' },
-   { x: 38.52, y: 0, z:-9.04, yaw:50, scale: 0.5, src: 'log' },
+   { x: 38.42, y: 0, z:-9.04, yaw:50, scale: 0.5, src: 'log' },
 { x: 32.23, y: 0.5, z: -14, yaw:-37, scale: 0.7, src: 'toolkit' },
 {x : 32.23 , y : 0.7 ,z :  -14 , yaw : -37 , scale : 0.02 , src : 'hammer'},
+{ x: 36.87, y: 1.035, z: -34.17, yaw: -55, scale:0.8, src: 'plate' }
    ];
 
    const sleepernpcs = [];
@@ -183,13 +195,120 @@ const PROP_SPAWNS = [
 
     /*--------------------day / night cycle-----------------*/
 const DAY_TIME = 120;
-const NIGHT_TIME = 30;
+const NIGHT_TIME = 60;
 const SLEEP_KEY = 'KeyZ';
 const CELL_SPAWN = { x: 3.4, y: 2.6, z: 0 };
 const DAY_SPAWN  = { x: 32.61, y: 0, z: -10.43 };
 let phase = 'night';
 let phaseT = NIGHT_TIME;
 let shownSec = NIGHT_TIME;
+
+/*--------------------mission tracking-----------------*/
+/*
+  activeMission reflects the current mission the player is in.
+  Values: null | 'intro' | 'night1' | 'missionA' | 'missionB' | 'missionC' | 'missionFinal' | 'escape'
+
+  When the light catches the player we call resetMission() which
+  reverts all progress for the current mission back to its start state,
+  respawns the player, and closes any open dialogue.
+*/
+let activeMission = null;
+
+const setActiveMission = (key) => {
+  activeMission = key;
+  if (typeof setMission === 'function') setMission(key);
+};
+
+/* store the state at the START of each mission so we can roll back */
+const missionCheckpoint = {
+  items: [],
+  bar1: 0,
+  bar2: 0,
+  rock: 0,
+  yaw: 0,
+  position: null,
+  missionRef: null,
+  missionBRef: null,
+  missionCRef: null,
+  missionFinalRef: null,
+  kidDealRef: null,
+  dealRef: null,
+};
+
+const saveMissionCheckpoint = (spawnPos) => {
+  missionCheckpoint.items       = [...(itemsref.current ?? [])];
+  missionCheckpoint.bar1        = progress_firstbar.current;
+  missionCheckpoint.bar2        = progress_secondbar.current;
+  missionCheckpoint.rock        = progress_rock.current;
+  missionCheckpoint.yaw         = yaw;
+  missionCheckpoint.position    = spawnPos ?? null;
+  missionCheckpoint.missionRef      = refs.missionRef?.current ?? null;
+  missionCheckpoint.missionBRef     = refs.missionBRef?.current ?? null;
+  missionCheckpoint.missionCRef     = refs.missionCRef?.current ?? null;
+  missionCheckpoint.missionFinalRef = refs.missionFinalRef?.current ?? null;
+  missionCheckpoint.kidDealRef      = refs.kidDealRef?.current ?? null;
+  missionCheckpoint.dealRef         = refs.dealRef?.current ?? null;
+};
+
+const resetMission = () => {
+  /* restore inventory (a tool picked up during the mission goes back to where it was) */
+  setItems([...missionCheckpoint.items]);
+  const hadItem = (url) => missionCheckpoint.items.includes(url);
+  if (!hadItem('/assets/tools/rasp.png') && rasptool?.current) rasptool.current.object3D.visible = true;
+  if (!hadItem('/assets/tools/cover.jpg') && coverref?.current) coverref.current.object3D.visible = true;
+  const hammerProp = props.find((p) => p.spawn.src === 'hammer');
+  if (hammerProp && !hadItem(HAMMER) && !hammerProp.el.object3D.visible) {
+    hammerProp.el.object3D.visible = true;
+    hammerProp.el.object3D.updateMatrixWorld(true);
+    hammerProp.phys = physics.addStatic(hammerProp.mesh);
+  }
+
+  /* restore bar progress visually */
+  progress_firstbar.current = missionCheckpoint.bar1;
+  progress_secondbar.current = missionCheckpoint.bar2;
+  drawGauges(progress_firstbar);
+
+  /* restore bar 3D visibility */
+  if (progress_firstbar.current < 100) {
+    if (solidbarref?.current)   solidbarref.current.object3D.visible = true;
+    if (brokensolidref?.current) brokensolidref.current.object3D.visible = false;
+  }
+  if (progress_secondbar.current < 100) {
+    if (solidbarref1?.current)    solidbarref1.current.object3D.visible = true;
+    if (brokensolidref1?.current) brokensolidref1.current.object3D.visible = false;
+    if (roperef?.current)         roperef.current.object3D.visible = false;
+  }
+
+  /* restore rock progress (a rock already broken when the mission started stays broken) */
+  progress_rock.current = missionCheckpoint.rock;
+  if (progress_rock.current < 100 && brokenmarbleref?.current && !brokenmarbleref.current.object3D.visible) {
+    brokenmarbleref.current.object3D.visible = true;
+    marblePrepared = false; // prepareMarble() adds the rock collider again
+  }
+  drawGauges(progress_rock);
+  setGauges(false);
+
+  /* restore mission flags */
+  if (refs.missionRef)      refs.missionRef.current      = missionCheckpoint.missionRef;
+  if (refs.missionBRef)     refs.missionBRef.current     = missionCheckpoint.missionBRef;
+  if (refs.missionCRef)     refs.missionCRef.current     = missionCheckpoint.missionCRef;
+  if (refs.missionFinalRef) refs.missionFinalRef.current = missionCheckpoint.missionFinalRef;
+  if (refs.kidDealRef)      refs.kidDealRef.current      = missionCheckpoint.kidDealRef;
+  if (refs.dealRef)         refs.dealRef.current         = missionCheckpoint.dealRef;
+
+  /* close any open dialogue */
+  setChatStep(-1);
+  closeList();
+
+  /* back to where the mission started */
+  teleportPlayer(missionCheckpoint.position ?? CELL_SPAWN, missionCheckpoint.yaw);
+
+  /* notify parent (triggers red flash overlay) */
+  if (typeof onLightHitPlayer === 'function') onLightHitPlayer();
+};
+
+/* hook for the parent to set a one-time reset callback */
+refs.onLightHit = resetMission;
 
 const CELL_YAW = DOOR_SPAWNS[0].yaw;
 
@@ -211,8 +330,7 @@ const rebuildCellDoor = () => {
 
 const setDoor = (open) => {
   if (DOOR_SPAWNS[0].yaw !== CELL_YAW) { DOOR_SPAWNS[0].yaw = CELL_YAW; rebuildCellDoor(); }
-  const el = celldoorref?.current;
-  if (el) el.object3D.visible = !open;
+  [celldoorref, buildingdoorref].forEach((r) => { if (r?.current) r.current.object3D.visible = false; }); // the source door models stay hidden, only their clones are shown
   doors.forEach((d) => {
     if (!d.spawn.cell) return;
     d.el.object3D.visible = true;
@@ -254,7 +372,7 @@ const resetNpc = (n) => {
   n.play(s.clip ?? 'idle', 0);
 };
 
-const TELEPORT_DISABLED = true;
+const TELEPORT_DISABLED = false;
 
 const respawnPlayer = (spawn = CELL_SPAWN) => {
   searchT = 0;
@@ -267,7 +385,22 @@ const respawnPlayer = (spawn = CELL_SPAWN) => {
   playerPhysics.vy = 0;
 };
 
+/* mission reset: always moves the player (respawnPlayer is switched off by TELEPORT_DISABLED) and keeps the look direction of the mission start */
+const teleportPlayer = (pos, lookYaw = 0) => {
+  searchT = 0;
+  const p = walkref.current.object3D;
+  p.position.set(pos.x, pos.y, pos.z);
+  yaw = lookYaw;
+  pitch = 0;
+  p.rotation.y = yaw;
+  camref.current.object3D.rotation.x = 0;
+  playerPhysics.vy = 0;
+  playerPhysics.nx = pos.x;
+  playerPhysics.nz = pos.z;
+};
+
 const startNight = () => {
+  setPlate(false);
   phase = 'night';
   phaseT = NIGHT_TIME;
   shownSec = NIGHT_TIME;
@@ -279,9 +412,11 @@ const startNight = () => {
   setDoor(false);
   setSleepers(true);
   setNpcVisibility();
+  saveMissionCheckpoint(CELL_SPAWN);
 };
 
 const startDay = () => {
+  setPlate(false);
   worked = false;
 searchedOk = false;
 leftWorkshop = false;
@@ -298,6 +433,8 @@ leftWorkshop = false;
   days += 1;
   pickDealer(days === 1);
   setNpcVisibility();
+  if (!refs.morningDoneRef?.current) setActiveMission('morning1');
+  saveMissionCheckpoint(DAY_SPAWN);
 };
 
     /*--------------------body auto-fit (feet on ground, centered under camera)-----------------*/
@@ -426,6 +563,8 @@ const prepareSpawnedDoor = (d) => {
 let marblePrepared = false;
 let marblePhys = null;
 const HAMMER = '/assets/tools/hammer.png';
+const ROCK_HIT = 2; // progress per [E] press (hold E = key repeat). The rock has progress only, no alert
+const rockHovered = () => !!brokenmarbleref?.current?.object3D.visible && IsHovered(brokenmarbleref, PICKUPDIST);
 
 const prepareMarble = () => {
   const el = brokenmarbleref?.current;
@@ -472,6 +611,25 @@ const prepareMarble = () => {
       setAnimation(chooseref,'idle', 0.0001);
     };
 
+       /*-------------------rock tunnel cutscene------------------*/
+    const ROCK_CINE = {
+      start: { x: 64.32, y: 0, z: -35.2 }, // وين بتبدأ الكاميرا
+      dx: 11,         // مسافة التحرك للأمام (+x)
+      down: 3.1,     // كم بتنزل (-y)
+      up: 1.2,       // كم بترجع تطلع (+y). up = down -> بترجع لـ y البداية
+      turnAt: 0.5,   // 0..1 من الوقت: عنده بيوقف النزول وبيبدأ الطلوع
+      time: 5,       // مدة الـ cutscene بالثواني
+      camYaw: -90,   // yaw الكاميرا أثناء الـ cutscene (درجات). -90 = بتطل على +x
+      end: { x: 74.62, y: 0, z: -35.2, yaw: -90 }, // مكان واتجاه اللاعب بعد ما تخلص (درجات)
+    };
+
+    const startRockCine = () => {
+      const c = ROCK_CINE;
+      walkref.current.object3D.position.set(c.start.x, c.start.y, c.start.z);
+      cine = { rock: true, t: 0 };
+      setAnimation(chooseref, 'idle', 0.0001);
+    };
+
     /*-------------------run configs------------------*/
     let runEffect = false;
     const PICKUPDIST = 3;
@@ -487,6 +645,12 @@ const prepareMarble = () => {
     /*-------------hover states------------------*/
     const HOVERDIST = 1;
     const NPC_HOVERDIST = 3;
+    const MISSION_MIN_ENERGY = 70;
+    const finalOpen = () => (refs.energyref?.current ?? 100) >= MISSION_MIN_ENERGY && !!refs.morning4DoneRef?.current;
+const missionBlocked = () =>
+  phase === 'day' &&
+  (refs.energyref?.current ?? 100) < MISSION_MIN_ENERGY &&
+  npcs.some((n) => (n.isMissionA || n.isMissionC || n.isMissionFinal || n.isKid || n.isGang) && IsHovered({ current: n.el }, NPC_HOVERDIST));
     let hoverTimer = 0;
 
     /*-------------input event handlers-------------*/
@@ -511,9 +675,17 @@ const prepareMarble = () => {
   return;
 }
 
+ if (e.code === SLEEP_KEY && phase === 'day' && (refs.energyref?.current ?? 100) <= 0) {   
+        startNight();
+        return;
+      }
+
       if (e.code === 'KeyE' && phase === 'day' && !worked && props.some((p) => p.isSaw && IsHovered({ current: p.el }, HOVERDIST))) {   
         worked = true;                                                                                                                 
-        phaseT -= WORK_SKIP;                                                                                                           
+        phaseT -= WORK_SKIP;            
+        const left = Math.max(0, (refs.energyref?.current ?? 100) - WORK_ENERGY);
+        refs.energyref.current = left;
+        if (typeof refs.setEnergy === 'function') refs.setEnergy(left);                                                                                               
         return;                                                                                                                        
       }                                                                                                                                
 
@@ -523,23 +695,29 @@ const prepareMarble = () => {
         return;
       }
 
+     if (e.code === 'KeyE' && missionBlocked()) return;
+
      if (e.code === 'KeyE' && phase === 'day' && npcs.some((n) => n.isMissionA && IsHovered({ current: n.el }, NPC_HOVERDIST))) {
         setChatStep('missionA');
+        saveMissionCheckpoint(walkref.current?.object3D.position.clone() ?? DAY_SPAWN);
         return;
       }
 
      if (e.code === 'KeyE' && phase === 'day' && npcs.some((n) => n.isMissionC && IsHovered({ current: n.el }, NPC_HOVERDIST))) {
         setChatStep('missionC');
+        saveMissionCheckpoint(walkref.current?.object3D.position.clone() ?? DAY_SPAWN);
         return;
       }
       
-      if (e.code === 'KeyE' && phase === 'day' && !itemsref.current.includes('/assets/tools/map.jpg') && npcs.some((n) => n.isMissionFinal && IsHovered({ current: n.el }, NPC_HOVERDIST))) {
+        if (e.code === 'KeyE' && phase === 'day' && finalOpen() && !itemsref.current.includes('/assets/tools/map.jpg') && npcs.some((n) => n.isMissionFinal && IsHovered({ current: n.el }, NPC_HOVERDIST))) {
         setChatStep('missionFinal');
+        saveMissionCheckpoint(walkref.current?.object3D.position.clone() ?? DAY_SPAWN);
         return;
       }
       
       if (e.code === 'KeyE' && phase === 'day' && npcs.some((n) => n.isKid && IsHovered({ current: n.el }, NPC_HOVERDIST))) {
         setChatStep('kid');
+        saveMissionCheckpoint(walkref.current?.object3D.position.clone() ?? DAY_SPAWN);
         return;
       }
 
@@ -548,7 +726,8 @@ const prepareMarble = () => {
         return;
       }
 
-     if (e.code === 'KeyE' && (npcs.some((n) => n.isDealer && IsHovered({ current: n.el }, NPC_HOVERDIST)) || IsHovered(npcsetref, NPC_HOVERDIST))) {
+          if (e.code === 'KeyE' && (npcs.some((n) => n.isDealer && IsHovered({ current: n.el }, NPC_HOVERDIST)) || IsHovered(npcsetref, NPC_HOVERDIST))) {
+        if (phase === 'day' && !refs.morning4DoneRef?.current) { setChatStep('morning4'); return; }
         openList();
         return;
       }
@@ -575,6 +754,14 @@ const prepareMarble = () => {
         if (progress_firstbar.current >= 100 && progress_secondbar.current >= 100 && !cine) startCine();
       }
 
+            if (e.code === 'KeyE') {
+        const pl = props.find((p) => p.spawn.src === 'plate' && p.el.object3D.visible);
+        if (pl && IsHovered({ current: pl.el }, PICKUPDIST)) {
+          pl.el.object3D.visible = false;
+          addEnergy(20);
+        }
+      }
+
           if (e.code === 'KeyE') {
       const h = props.find((p) => p.spawn.src === 'hammer' && p.el.object3D.visible);
       if (h) {
@@ -583,10 +770,7 @@ const prepareMarble = () => {
       }
     }
 
-      if (e.code === 'KeyE' && itemsref.current.includes(HAMMER) && IsHovered(brokenmarbleref, PICKUPDIST)) {
-        brokenmarbleref.current.object3D.visible = false;
-        marblePhys?.remove();
-      }
+      if (e.code === 'KeyE' && itemsref.current.includes(HAMMER) && rockHovered()) hitRock();
 
       if(e.code === 'ShiftLeft'){
         setAnimation(chooseref,'run' , 0.0001);
@@ -756,11 +940,24 @@ const drawGauges = (progressref) => {
   if (alertfillref.current) alertfillref.current.style.height = alertLevel + '%';
 };
 
-const setGauges = (v) => {
-  [progressfillref, alertfillref].forEach((r) => {
+const setGauges = (v, withAlert = true) => {
+  [[progressfillref, true], [alertfillref, withAlert]].forEach(([r, on]) => {
     const root = r.current?.parentElement?.parentElement;
-    if (root) root.style.visibility = v ? 'visible' : 'hidden';
+    if (root) root.style.visibility = v && on ? 'visible' : 'hidden';
   });
+};
+
+/* rock: progress thermometer only (no alert). At 100% the rock disappears and the escape mission starts */
+const hitRock = () => {
+  if (hammerSound.paused) { hammerSound.currentTime = 0; hammerSound.play().catch(() => {}); }
+  setGauges(true, false);
+  progress_rock.current = Math.min(100, progress_rock.current + ROCK_HIT);
+  drawGauges(progress_rock);
+  if (progress_rock.current < 100) return;
+  setGauges(false);
+  brokenmarbleref.current.object3D.visible = false;
+  marblePhys?.remove();
+  startRockCine();
 };
 
 const addProgress = (v , progressref , refbar , refbrokenbar, barName) => {
@@ -897,7 +1094,36 @@ const npcGround = (npc, dt) => {
   
       for (let i = 0; i < lights.length; i++) updateLight(THREE, lights[i], dt);
    
-      if (cine) {
+            if (cine) {
+        if (cine.rock) {
+          const c = ROCK_CINE;
+          const p = walkref.current.object3D.position;
+          cine.t += dt;
+          const k = Math.min(cine.t / c.time, 1);
+          const a = Math.min(Math.max(c.turnAt, 0.01), 0.99);
+
+          p.x = c.start.x + c.dx * smooth(k);
+          p.y = k < a
+            ? c.start.y - c.down * smooth(k / a)
+            : c.start.y - c.down + c.up * smooth((k - a) / (1 - a));
+          p.z = c.start.z;
+          yaw = (c.camYaw * Math.PI) / 180;
+          pitch = 0;
+
+          if (k >= 1) {
+            p.set(c.end.x, c.end.y, c.end.z);
+            yaw = (c.end.yaw * Math.PI) / 180;
+            cine = null;
+            playerPhysics.vy = 0;
+            JumpEffects = false;
+            setActiveMission('escape');
+            saveMissionCheckpoint(p.clone());
+          }
+          walkref.current.object3D.rotation.y = yaw;
+          camref.current.object3D.rotation.x = pitch;
+          return;
+        }
+
         const s = cine;
         const p = walkref.current.object3D.position;
         s.t += dt;
@@ -915,14 +1141,14 @@ const npcGround = (npc, dt) => {
           const k = (t - T1 - T2) / T3;
           p.lerpVectors(s.C, s.D, k);
           pitch = -0.5 * Math.sin(k * Math.PI);
-          
-      
         } else {
           p.copy(s.D);
           pitch = 0;
           cine = null;
           playerPhysics.vy = 0;
           JumpEffects = false;
+          setActiveMission(progress_rock.current >= 100 ? 'escape' : 'breakRock');
+          saveMissionCheckpoint(p.clone());
         }
 
         walkref.current.object3D.rotation.y = yaw;
@@ -950,7 +1176,7 @@ if (!barsDone) {
       hoverTimer += dt;
       if (hoverTimer >= 0.1) {
         hoverTimer = 0;
-        if (!IsHovered(solidbarref, HOVERDIST) && !IsHovered(solidbarref1, HOVERDIST)) setGauges(false);
+        if (!IsHovered(solidbarref, HOVERDIST) && !IsHovered(solidbarref1, HOVERDIST) && !rockHovered()) setGauges(false);
 
         if (typeof setInteractPrompt === 'function') {
           let prompt = '';
@@ -984,8 +1210,8 @@ if (!barsDone) {
                 prompt = 'Bars broken! Need a sheet to climb down...';
               }
             }
-          } else if (IsHovered(brokenmarbleref, PICKUPDIST)) {
-            prompt = itemsref.current.includes(HAMMER) ? '[E] Break Rock' : 'Blocked. Need a hammer...';
+          } else if (rockHovered()) {
+            prompt = itemsref.current.includes(HAMMER) ? '[E] Hold to Break Rock' : 'Blocked. Need a hammer...';
           } else if (phase === 'day' && npcs.some((n) => n.isCellmate && IsHovered({ current: n.el }, NPC_HOVERDIST))) {
             prompt = '[E] Talk to Cellmate';
           } else if (phase === 'day' && npcs.some((n) => n.isMissionA && IsHovered({ current: n.el }, NPC_HOVERDIST))) {
@@ -1000,10 +1226,11 @@ if (!barsDone) {
             prompt = '[E] Trade with Dealer';
           } else if (phase === 'night') {
             prompt = '[Z] Sleep';
-          } else if (phase === 'day' && !itemsref.current.includes('/assets/tools/map.jpg') && npcs.some((n) => n.isMissionFinal && IsHovered({ current: n.el }, NPC_HOVERDIST))) {
+           } else if (phase === 'day' && finalOpen() && !itemsref.current.includes('/assets/tools/map.jpg') && npcs.some((n) => n.isMissionFinal && IsHovered({ current: n.el }, NPC_HOVERDIST))) {
             prompt = '[E] Talk to the Cook';
           }
-          
+          if (props.some((p) => p.spawn.src === 'plate' && p.el.object3D.visible && IsHovered({ current: p.el }, PICKUPDIST))) prompt = '[E] Take Plate';
+          if (missionBlocked()) prompt = 'Need 70 energy to start a mission';
           setInteractPrompt(searchT > 0 ? 'SEARCH' : prompt);
         }
       }
@@ -1132,10 +1359,10 @@ if (!propsSpawned && [tableref, sawmachineref, rackref , kitref].every((r) => r?
   const scn = document.querySelector('a-scene');
   if (scn) {
     propsSpawned = true;
-    const SRC = { table: tableref, saw: sawmachineref, rack: rackref  , toolkit  : kitref , log : logref , stove : stoveref ,tomato: tomatoref, spaghetti: spaghettiref, unknowncan: unknowncanref , beans : beansref , checken : checkencanref , hammer : hammerref , halfmarble : halfmarbleref , marble : marbleref};
+    const SRC = { table: tableref, saw: sawmachineref, rack: rackref  , toolkit  : kitref , log : logref , stove : stoveref ,tomato: tomatoref, spaghetti: spaghettiref, unknowncan: unknowncanref , beans : beansref , checken : checkencanref , hammer : hammerref , halfmarble : halfmarbleref , marble : marbleref , plate: plateref};
     PROP_SPAWNS.forEach((s) => {
       const p = spawnDoor(THREE, SRC[s.src] ?? tableref, scn, s);
-      if (p) { prepareSpawnedDoor(p); if (s.src === 'saw') p.isSaw = true; props.push(p); }
+      if (p) { prepareSpawnedDoor(p); if (s.src === 'saw') p.isSaw = true; if (s.src === 'plate') { p.el.object3D.visible = false; p.phys?.remove(); } props.push(p); }
     });
   }
 }
@@ -1152,6 +1379,7 @@ if (!lightsSpawned && [lightref, lightEffectref].every((r) => r?.current?.getObj
 }
 
       // doors / props shown or hidden since last frame -> colliders on / off (once per frame)
+      for (let i = 0; i < npcs.length; i++) if (npcs[i].isMissionFinal) npcs[i].el.object3D.visible = phase === 'day';
       physics.update();
 
       if (land) {
@@ -1239,7 +1467,8 @@ if (!lightsSpawned && [lightref, lightEffectref].every((r) => r?.current?.getObj
       DOOR_SPAWNS[0].yaw = -40;
       rebuildCellDoor();
     } else {
-      searchedOk = true;
+            searchedOk = true;
+            setPlate(true);
     }
   }
 } else {
@@ -1293,7 +1522,8 @@ playerBox.min.set(lp.x - WALL_RADIUS, lp.y, lp.z - WALL_RADIUS);
 playerBox.max.set(lp.x + WALL_RADIUS, lp.y + CAM_H, lp.z + WALL_RADIUS);
 for (let i = 0; i < lights.length; i++) {
   if (lightHitsPlayer(THREE, lights[i], playerBox, dt)) {
-    respawnPlayer(lights[i].respawn);
+    /* player caught by spotlight → reset current mission */
+    resetMission();
     playerPhysics.nx = lp.x;
     playerPhysics.nz = lp.z;
     break;

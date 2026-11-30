@@ -1,9 +1,9 @@
 {
   "intro": [
-    "Howdy, I'm Gustave. I ended up behind these bars because I rode with a pack of trash fellas as bad as myself—bastards, thieves, killers.",
-    "I'm used to the smell of rust, and this shit is my home now.",
+    "Howdy, I'm Gustave. I ended up behind these bars because I rode with a pack of bad fellas as bad as myself— thieves, killers.",
+    "I'm used to the smell of rust, and this thing is my home now.",
     "But I got some news, and something broke inside me. My mother is about to die, and I want to see her one last time to say sorry.",
-    "I must find a way to leave this shit."
+    "I must find a way to leave this out of here."
   ],
   "night1": [
     "Cellmate: You're awful quiet today, Gustave... What's the matter, big guy? Thinking about offing yourself and save the hangman some trouble?",
@@ -74,6 +74,20 @@
     " leave. (Fail the deal , cell mate will remember)"
   ],
   
+"back_to_kid":[
+  "unknown_B : thank man! take this.",
+  "Gustave : alright , thanks friend"
+],
+
+ "morning4":[
+  "Gustave : hey dealer , you know someone who leave prison before?",
+  "Dealer : why you ask?",
+  "Gustave : you tell your story...",
+  "Dealer : Oh man, you are wild. Okay, I will help you. I tried you before and I trust you. The cook has something that might help you—just tell him you have the M and he will understand.",
+  "Dealer : its map for leaving prison.",
+  "Gustave : oh i see , thanks Dealer"
+ ],
+
 "mission C" : [
   "unknown C: hey friend i hear you sell some smoothwoods?",
 	 " i have scrap woods for now you want to take.",
@@ -87,16 +101,30 @@
   "Gustave: Alright, please help me. I have a really special case. Can you tell him your story...?",
   "Cook: Alright, I need 3 smooth wood, 3 toothpaste, and 2 packs of cigs.",
   "Gustave: Is this with a discount? (What a bastard).",
-  "Cook: Yes, I have these terms. Accept the deal.",
+  "Gustave: Yes, I have these terms. Accept the deal.",
   "Gustave: you are about to give it for free you damn bastard.",
   "Gustave: No, I don't have them. I'll see what I can do."
 ],
 
 "unknown C answers" :[
+"unknown C :  nice to deal with you sir",
 "unknown C : your inventory is empty you have nothing.",
 "unknown C : ok i will take that but with lower price.",
 "unknown C : ok then see you next time save some for me."
-] 
+],
 
+"leavewithoutcheckfriend" : [
+  "game : you must check cellmate."
+],
+
+"finishDeal" : [
+ "Dealer : nice to deal with you sir see you next time.",
+  "Gustave : alright , thanks friend"
+],
+
+"escape" : [
+"cell mate : good luck my friend be careful , Give my regards to your family when you get back.",
+"Gustave : You were better than  brother to me ,thanks."
+]
 
 }
