@@ -19,6 +19,8 @@ import Energy from "../Components/energy/page.jsx";
 import { Multiuserefnull } from "multi-useref";
 import EditMode from "../Components/editmode/page.jsx";
 import MissionHUD from "../Components/missionhud/page.jsx";
+import { makeAudio } from "@/app/utils/settings";
+import { DAY_CONVERSATIONS } from "@/app/utils/dayConversations";
 
 const { night1: NIGHT1, morning1: MORNING1, night2: NIGHT2 } = DIALOGUES;
 const INTRO = [DIALOGUES.intro.join(' ')]; // the whole intro as one block
@@ -293,7 +295,7 @@ refs.onBarBroken = (bar) => {
   };
   const playVoice = (name) => {
     stopVoice();
-    const a = new Audio(encodeURI((name.startsWith(CELLMATE_DIR) || name.startsWith(DEALER_DIR) ? VOICE_ROOT : VOICE_DIR) + name + '.mp3'));
+    const a = makeAudio(encodeURI((name.startsWith(CELLMATE_DIR) || name.startsWith(DEALER_DIR) ? VOICE_ROOT : VOICE_DIR) + name + '.mp3'));
     a.onended = () => { if (voiceRef.current === a) voiceName.current = null; };
     voiceRef.current = a;
     voiceName.current = name;
@@ -413,6 +415,8 @@ refs.onBarBroken = (bar) => {
   refs.morning4DoneRef = morning4Done;
   const night2Done = useRef(false);
   refs.morningDoneRef = morningDone;
+  refs.night2DoneRef = night2Done;
+  refs.dealerStock = { get: () => dealerStock, set: setDealerStock };
 
   useEffect(() => {
     if (!intro && !currentMissionRef.current) {
@@ -825,8 +829,8 @@ const pickMissionC = (i) => {
       <Menu
         pausevalue={pause}
         onContinue={() => setPause(false)}
-        onSave={() => refs.saveRef.current?.save()}
-        onLoad={() => refs.saveRef.current?.load()}
+        onSave={(slot) => refs.saveRef.current?.save(slot)}
+        onLoad={(slot) => refs.saveRef.current?.load(slot)}
       />
 
       {/* Intro sequence */}

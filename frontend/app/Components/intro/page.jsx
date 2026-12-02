@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { makeAudio } from '@/app/utils/settings';
 
 const VIDEO = '/assets/intro.mp4';
 const AUDIO = encodeURI("/assets/menuaudio/There's nowhere to run [5N5JhJY4iOc].mp3");
@@ -37,7 +38,7 @@ export default function Intro({ onDone }) {
   };
 
   useEffect(() => {
-    const audio = new Audio(AUDIO);
+    const audio = makeAudio(AUDIO);
     audio.play().catch(() => {});
     timers.current.push(
       window.setTimeout(() => setStep(1), TEXT_IN + TEXT_HOLD),

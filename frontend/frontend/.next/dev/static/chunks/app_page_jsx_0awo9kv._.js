@@ -30,7 +30,7 @@ function Main() {
                         lineNumber: 9,
                         columnNumber: 40
                     }, this),
-                    "BREAK"
+                    " BREAK"
                 ]
             }, void 0, true, {
                 fileName: "[project]/app/page.jsx",
@@ -50,8 +50,9 @@ function Main() {
                                 window.location.href = '/Play/?continue=1';
                             } else if (text === "Play") {
                                 window.location.href = '/Play/';
+                            } else if (text === "Options") {
+                                window.location.href = '/Options/';
                             }
-                        // Options — placeholder for future settings
                         },
                         children: text
                     }, index, false, {

@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { loadSettings } from '@/app/utils/settings';
 
 export default function NpcChat({ sentence }) {
   const [displayed, setDisplayed] = useState('');
@@ -9,6 +10,11 @@ export default function NpcChat({ sentence }) {
     setDisplayed('');
     setDone(false);
     if (!sentence) return;
+    if (loadSettings().chatSkip === 'fast') {
+      setDisplayed(sentence);
+      setDone(true);
+      return;
+    }
     let i = 0;
     const id = setInterval(() => {
       i++;

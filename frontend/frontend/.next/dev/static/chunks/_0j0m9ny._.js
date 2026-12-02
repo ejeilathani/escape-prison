@@ -7,19 +7,38 @@ __turbopack_context__.s([
     ()=>Aim
 ]);
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/next/dist/compiled/react/jsx-dev-runtime.js [app-client] (ecmascript)");
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/next/dist/compiled/react/index.js [app-client] (ecmascript)");
+(()=>{
+    const e = new Error("Cannot find module '@/app/utils/settings'");
+    e.code = 'MODULE_NOT_FOUND';
+    throw e;
+})();
 ;
-function Aim() {
+var _s = __turbopack_context__.k.signature();
+'use client';
+;
+;
+function Aim({ color }) {
+    _s();
+    const [saved, setSaved] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])('#ffffff');
+    (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useEffect"])({
+        "Aim.useEffect": ()=>{
+            setSaved(loadSettings().aim);
+        }
+    }["Aim.useEffect"], []);
+    const c = color ?? saved;
     const line = (style)=>/*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
             style: {
                 position: 'absolute',
-                background: 'rgba(255,255,255,0.65)',
+                background: c,
+                opacity: 0.65,
                 boxShadow: '0 0 3px rgba(0,0,0,0.5)',
                 borderRadius: 1,
                 ...style
             }
         }, void 0, false, {
             fileName: "[project]/app/Components/aim/page.jsx",
-            lineNumber: 3,
+            lineNumber: 11,
             columnNumber: 5
         }, this);
     return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -43,12 +62,13 @@ function Aim() {
                     width: 3,
                     height: 3,
                     borderRadius: '50%',
-                    background: 'rgba(255,255,255,0.85)',
+                    background: c,
+                    opacity: 0.85,
                     boxShadow: '0 0 5px rgba(0,0,0,0.5)'
                 }
             }, void 0, false, {
                 fileName: "[project]/app/Components/aim/page.jsx",
-                lineNumber: 20,
+                lineNumber: 29,
                 columnNumber: 7
             }, this),
             line({
@@ -82,10 +102,11 @@ function Aim() {
         ]
     }, void 0, true, {
         fileName: "[project]/app/Components/aim/page.jsx",
-        lineNumber: 13,
+        lineNumber: 22,
         columnNumber: 5
     }, this);
 }
+_s(Aim, "weYhYHPwfxIjGkNtnqtOb0FhMSY=");
 _c = Aim;
 var _c;
 __turbopack_context__.k.register(_c, "Aim");
@@ -260,9 +281,15 @@ __turbopack_context__.s([
 ]);
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/next/dist/compiled/react/jsx-dev-runtime.js [app-client] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/next/dist/compiled/react/index.js [app-client] (ecmascript)");
+(()=>{
+    const e = new Error("Cannot find module '@/app/utils/settings'");
+    e.code = 'MODULE_NOT_FOUND';
+    throw e;
+})();
 ;
 var _s = __turbopack_context__.k.signature();
 'use client';
+;
 ;
 function NpcChat({ sentence }) {
     _s();
@@ -273,6 +300,11 @@ function NpcChat({ sentence }) {
             setDisplayed('');
             setDone(false);
             if (!sentence) return;
+            if (loadSettings().chatSkip === 'fast') {
+                setDisplayed(sentence);
+                setDone(true);
+                return;
+            }
             let i = 0;
             const id = setInterval({
                 "NpcChat.useEffect.id": ()=>{
@@ -331,14 +363,14 @@ function NpcChat({ sentence }) {
                 ]
             }, void 0, true, {
                 fileName: "[project]/app/Components/chatnpc/page.jsx",
-                lineNumber: 48,
+                lineNumber: 54,
                 columnNumber: 9
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                 children: text
             }, void 0, false, {
                 fileName: "[project]/app/Components/chatnpc/page.jsx",
-                lineNumber: 55,
+                lineNumber: 61,
                 columnNumber: 7
             }, this),
             !done && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -353,7 +385,7 @@ function NpcChat({ sentence }) {
                 }
             }, void 0, false, {
                 fileName: "[project]/app/Components/chatnpc/page.jsx",
-                lineNumber: 57,
+                lineNumber: 63,
                 columnNumber: 9
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -368,13 +400,13 @@ function NpcChat({ sentence }) {
                 children: "click to continue"
             }, void 0, false, {
                 fileName: "[project]/app/Components/chatnpc/page.jsx",
-                lineNumber: 64,
+                lineNumber: 70,
                 columnNumber: 7
             }, this)
         ]
     }, void 0, true, {
         fileName: "[project]/app/Components/chatnpc/page.jsx",
-        lineNumber: 31,
+        lineNumber: 37,
         columnNumber: 5
     }, this);
 }
@@ -6016,7 +6048,232 @@ function useVRGameLoop(refs, itemsref, setItems, pauseRef, timerRef, setPause, s
                     }["useVRGameLoop.useEffect.missionBlocked"])
             }["useVRGameLoop.useEffect.missionBlocked"];
             let hoverTimer = 0;
-            /*-------------input event handlers-------------*/ const down = {
+            /*-------------input event handlers-------------*/ const npcHovered = {
+                "useVRGameLoop.useEffect.npcHovered": (flag)=>npcs.some({
+                        "useVRGameLoop.useEffect.npcHovered": (n)=>n[flag] && IsHovered({
+                                current: n.el
+                            }, NPC_HOVERDIST)
+                    }["useVRGameLoop.useEffect.npcHovered"])
+            }["useVRGameLoop.useEffect.npcHovered"];
+            const talk = {
+                "useVRGameLoop.useEffect.talk": (flag, step, { save = false, when = {
+                    "useVRGameLoop.useEffect.talk": ()=>true
+                }["useVRGameLoop.useEffect.talk"] } = {})=>({
+                        "useVRGameLoop.useEffect.talk": ()=>{
+                            if (phase !== 'day' || !when() || !npcHovered(flag)) return false;
+                            setChatStep(step);
+                            if (save) saveMissionCheckpoint(walkref.current?.object3D.position.clone() ?? DAY_SPAWN);
+                            return true;
+                        }
+                    })["useVRGameLoop.useEffect.talk"]
+            }["useVRGameLoop.useEffect.talk"];
+            const KEYS = {
+                [SLEEP_KEY]: {
+                    down: [
+                        {
+                            "useVRGameLoop.useEffect": ()=>{
+                                if (phase === 'night' && !(progress_firstbar.current >= 100 && progress_secondbar.current >= 100)) {
+                                    startDay();
+                                    return true;
+                                }
+                            }
+                        }["useVRGameLoop.useEffect"],
+                        {
+                            "useVRGameLoop.useEffect": ()=>{
+                                if (phase === 'day' && (refs.energyref?.current ?? 100) <= 0) {
+                                    startNight();
+                                    return true;
+                                }
+                            }
+                        }["useVRGameLoop.useEffect"]
+                    ]
+                },
+                KeyE: {
+                    down: [
+                        {
+                            "useVRGameLoop.useEffect": ()=>{
+                                if (phase === 'day' && !worked && props.some({
+                                    "useVRGameLoop.useEffect": (p)=>p.isSaw && IsHovered({
+                                            current: p.el
+                                        }, HOVERDIST)
+                                }["useVRGameLoop.useEffect"])) {
+                                    worked = true;
+                                    phaseT -= WORK_SKIP;
+                                    const left = Math.max(0, (refs.energyref?.current ?? 100) - WORK_ENERGY);
+                                    refs.energyref.current = left;
+                                    if (typeof refs.setEnergy === 'function') refs.setEnergy(left);
+                                    return true;
+                                }
+                            }
+                        }["useVRGameLoop.useEffect"],
+                        talk('isCellmate', 'morning'),
+                        {
+                            "useVRGameLoop.useEffect": ()=>!!missionBlocked()
+                        }["useVRGameLoop.useEffect"],
+                        talk('isMissionA', 'missionA', {
+                            save: true
+                        }),
+                        talk('isMissionC', 'missionC', {
+                            save: true
+                        }),
+                        talk('isMissionFinal', 'missionFinal', {
+                            save: true,
+                            when: {
+                                "useVRGameLoop.useEffect": ()=>finalOpen() && !itemsref.current.includes('/assets/tools/map.jpg')
+                            }["useVRGameLoop.useEffect"]
+                        }),
+                        talk('isKid', 'kid', {
+                            save: true
+                        }),
+                        talk('isGang', 'gang'),
+                        {
+                            "useVRGameLoop.useEffect": ()=>{
+                                if (!(npcs.some({
+                                    "useVRGameLoop.useEffect": (n)=>n.isDealer && IsHovered({
+                                            current: n.el
+                                        }, NPC_HOVERDIST)
+                                }["useVRGameLoop.useEffect"]) || IsHovered(npcsetref, NPC_HOVERDIST))) return;
+                                if (phase === 'day' && !refs.morning4DoneRef?.current) setChatStep('morning4');
+                                else openList();
+                                return true;
+                            }
+                        }["useVRGameLoop.useEffect"],
+                        {
+                            "useVRGameLoop.useEffect": ()=>{
+                                if (!itemsref.current.includes('/assets/tools/rasp.png')) PickUp(rasptool, '/assets/tools/rasp.png', PICKUPDIST);
+                            }
+                        }["useVRGameLoop.useEffect"],
+                        {
+                            "useVRGameLoop.useEffect": ()=>{
+                                if (!itemsref.current.includes('/assets/tools/cover.jpg')) PickUp(coverref, '/assets/tools/cover.jpg', PICKUPDIST);
+                            }
+                        }["useVRGameLoop.useEffect"],
+                        {
+                            "useVRGameLoop.useEffect": ()=>{
+                                if (IsHovered(solidbarref, HOVERDIST) && itemsref.current.includes('/assets/tools/rasp.png')) {
+                                    setGauges(true);
+                                    addProgress(1, progress_firstbar, solidbarref, brokensolidref, 'bar1');
+                                    addAlert(2, progress_firstbar);
+                                }
+                            }
+                        }["useVRGameLoop.useEffect"],
+                        {
+                            "useVRGameLoop.useEffect": ()=>{
+                                if (IsHovered(solidbarref1, HOVERDIST) && itemsref.current.includes('/assets/tools/rasp.png')) {
+                                    setGauges(true);
+                                    addProgress(1, progress_secondbar, solidbarref1, brokensolidref1, 'bar2');
+                                    addAlert(2, progress_secondbar);
+                                }
+                            }
+                        }["useVRGameLoop.useEffect"],
+                        {
+                            "useVRGameLoop.useEffect": ()=>{
+                                if (IsHovered(solidbarref2, HOVERDIST) && itemsref.current.includes('/assets/tools/cover.jpg')) {
+                                    roperef.current.object3D.visible = true;
+                                    if (progress_firstbar.current >= 100 && progress_secondbar.current >= 100 && !cine) startCine();
+                                }
+                            }
+                        }["useVRGameLoop.useEffect"],
+                        {
+                            "useVRGameLoop.useEffect": ()=>{
+                                const pl = props.find({
+                                    "useVRGameLoop.useEffect.pl": (p)=>p.spawn.src === 'plate' && p.el.object3D.visible
+                                }["useVRGameLoop.useEffect.pl"]);
+                                if (pl && IsHovered({
+                                    current: pl.el
+                                }, PICKUPDIST)) {
+                                    pl.el.object3D.visible = false;
+                                    addEnergy(20);
+                                }
+                            }
+                        }["useVRGameLoop.useEffect"],
+                        {
+                            "useVRGameLoop.useEffect": ()=>{
+                                const h = props.find({
+                                    "useVRGameLoop.useEffect.h": (p)=>p.spawn.src === 'hammer' && p.el.object3D.visible
+                                }["useVRGameLoop.useEffect.h"]);
+                                if (h) {
+                                    PickUp({
+                                        current: h.el
+                                    }, '/assets/tools/hammer.png', PICKUPDIST);
+                                    if (!h.el.object3D.visible) h.phys?.remove();
+                                }
+                            }
+                        }["useVRGameLoop.useEffect"],
+                        {
+                            "useVRGameLoop.useEffect": ()=>{
+                                if (itemsref.current.includes(HAMMER) && rockHovered()) hitRock();
+                            }
+                        }["useVRGameLoop.useEffect"]
+                    ]
+                },
+                ShiftLeft: {
+                    down: [
+                        {
+                            "useVRGameLoop.useEffect": ()=>{
+                                (0, __TURBOPACK__imported__module__$5b$project$5d2f$app$2f$utils$2f$vrPhysics$2f$page$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["setAnimation"])(chooseref, 'run', 0.0001);
+                                SPEED = 18;
+                                runEffect = true;
+                            }
+                        }["useVRGameLoop.useEffect"]
+                    ],
+                    up: [
+                        {
+                            "useVRGameLoop.useEffect": ()=>{
+                                (0, __TURBOPACK__imported__module__$5b$project$5d2f$app$2f$utils$2f$vrPhysics$2f$page$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["setAnimation"])(chooseref, 'walk', 0.0001);
+                                SPEED = 9;
+                                runEffect = false;
+                            }
+                        }["useVRGameLoop.useEffect"]
+                    ]
+                },
+                KeyG: {
+                    down: [
+                        {
+                            "useVRGameLoop.useEffect": ()=>{
+                                if (inventoryref.current) inventoryref.current.style.display = 'grid';
+                            }
+                        }["useVRGameLoop.useEffect"]
+                    ],
+                    up: [
+                        {
+                            "useVRGameLoop.useEffect": ()=>{
+                                if (inventoryref.current) inventoryref.current.style.display = 'none';
+                            }
+                        }["useVRGameLoop.useEffect"]
+                    ]
+                },
+                Space: {
+                    down: [
+                        {
+                            "useVRGameLoop.useEffect": ()=>{
+                                if (playerPhysics.onGround) {
+                                    playerPhysics.vy = JUMP;
+                                    JumpEffects = true;
+                                }
+                            }
+                        }["useVRGameLoop.useEffect"]
+                    ]
+                },
+                Escape: {
+                    down: [
+                        {
+                            "useVRGameLoop.useEffect": ()=>{
+                                menuSounds[0].play();
+                                setPause({
+                                    "useVRGameLoop.useEffect": (p)=>!p
+                                }["useVRGameLoop.useEffect"]);
+                            }
+                        }["useVRGameLoop.useEffect"]
+                    ]
+                }
+            };
+            const run = {
+                "useVRGameLoop.useEffect.run": (code, type, e)=>{
+                    for (const h of KEYS[code]?.[type] ?? [])if (h(e)) return;
+                }
+            }["useVRGameLoop.useEffect.run"];
+            const down = {
                 "useVRGameLoop.useEffect.down": (e)=>{
                     keys[e.code] = true;
                     if ((NPC1pressE.current || searchT > 0) && e.code !== 'Escape') return;
@@ -6026,161 +6283,13 @@ function useVRGameLoop(refs, itemsref, setItems, pauseRef, timerRef, setPause, s
                     }
                     if (cine && e.code !== 'Escape') return;
                     if (NPC1pressE.current && e.code !== 'Escape') return;
-                    if (e.code === SLEEP_KEY && phase === 'night' && !(progress_firstbar.current >= 100 && progress_secondbar.current >= 100)) {
-                        startDay();
-                        return;
-                    }
-                    if (e.code === SLEEP_KEY && phase === 'day' && (refs.energyref?.current ?? 100) <= 0) {
-                        startNight();
-                        return;
-                    }
-                    if (e.code === 'KeyE' && phase === 'day' && !worked && props.some({
-                        "useVRGameLoop.useEffect.down": (p)=>p.isSaw && IsHovered({
-                                current: p.el
-                            }, HOVERDIST)
-                    }["useVRGameLoop.useEffect.down"])) {
-                        worked = true;
-                        phaseT -= WORK_SKIP;
-                        const left = Math.max(0, (refs.energyref?.current ?? 100) - WORK_ENERGY);
-                        refs.energyref.current = left;
-                        if (typeof refs.setEnergy === 'function') refs.setEnergy(left);
-                        return;
-                    }
-                    if (e.code === 'KeyE' && phase === 'day' && npcs.some({
-                        "useVRGameLoop.useEffect.down": (n)=>n.isCellmate && IsHovered({
-                                current: n.el
-                            }, NPC_HOVERDIST)
-                    }["useVRGameLoop.useEffect.down"])) {
-                        setChatStep('morning');
-                        return;
-                    }
-                    if (e.code === 'KeyE' && missionBlocked()) return;
-                    if (e.code === 'KeyE' && phase === 'day' && npcs.some({
-                        "useVRGameLoop.useEffect.down": (n)=>n.isMissionA && IsHovered({
-                                current: n.el
-                            }, NPC_HOVERDIST)
-                    }["useVRGameLoop.useEffect.down"])) {
-                        setChatStep('missionA');
-                        saveMissionCheckpoint(walkref.current?.object3D.position.clone() ?? DAY_SPAWN);
-                        return;
-                    }
-                    if (e.code === 'KeyE' && phase === 'day' && npcs.some({
-                        "useVRGameLoop.useEffect.down": (n)=>n.isMissionC && IsHovered({
-                                current: n.el
-                            }, NPC_HOVERDIST)
-                    }["useVRGameLoop.useEffect.down"])) {
-                        setChatStep('missionC');
-                        saveMissionCheckpoint(walkref.current?.object3D.position.clone() ?? DAY_SPAWN);
-                        return;
-                    }
-                    if (e.code === 'KeyE' && phase === 'day' && finalOpen() && !itemsref.current.includes('/assets/tools/map.jpg') && npcs.some({
-                        "useVRGameLoop.useEffect.down": (n)=>n.isMissionFinal && IsHovered({
-                                current: n.el
-                            }, NPC_HOVERDIST)
-                    }["useVRGameLoop.useEffect.down"])) {
-                        setChatStep('missionFinal');
-                        saveMissionCheckpoint(walkref.current?.object3D.position.clone() ?? DAY_SPAWN);
-                        return;
-                    }
-                    if (e.code === 'KeyE' && phase === 'day' && npcs.some({
-                        "useVRGameLoop.useEffect.down": (n)=>n.isKid && IsHovered({
-                                current: n.el
-                            }, NPC_HOVERDIST)
-                    }["useVRGameLoop.useEffect.down"])) {
-                        setChatStep('kid');
-                        saveMissionCheckpoint(walkref.current?.object3D.position.clone() ?? DAY_SPAWN);
-                        return;
-                    }
-                    if (e.code === 'KeyE' && phase === 'day' && npcs.some({
-                        "useVRGameLoop.useEffect.down": (n)=>n.isGang && IsHovered({
-                                current: n.el
-                            }, NPC_HOVERDIST)
-                    }["useVRGameLoop.useEffect.down"])) {
-                        setChatStep('gang');
-                        return;
-                    }
-                    if (e.code === 'KeyE' && (npcs.some({
-                        "useVRGameLoop.useEffect.down": (n)=>n.isDealer && IsHovered({
-                                current: n.el
-                            }, NPC_HOVERDIST)
-                    }["useVRGameLoop.useEffect.down"]) || IsHovered(npcsetref, NPC_HOVERDIST))) {
-                        if (phase === 'day' && !refs.morning4DoneRef?.current) {
-                            setChatStep('morning4');
-                            return;
-                        }
-                        openList();
-                        return;
-                    }
-                    if (e.code === 'KeyE' && !itemsref.current.includes("/assets/tools/rasp.png")) PickUp(rasptool, "/assets/tools/rasp.png", PICKUPDIST);
-                    if (e.code === 'KeyE' && !itemsref.current.includes("/assets/tools/cover.jpg")) PickUp(coverref, "/assets/tools/cover.jpg", PICKUPDIST);
-                    if (e.code === 'KeyE' && IsHovered(solidbarref, HOVERDIST) && itemsref.current.includes("/assets/tools/rasp.png")) {
-                        setGauges(true);
-                        addProgress(1, progress_firstbar, solidbarref, brokensolidref, 'bar1');
-                        addAlert(2, progress_firstbar);
-                    }
-                    if (e.code === 'KeyE' && IsHovered(solidbarref1, HOVERDIST) && itemsref.current.includes("/assets/tools/rasp.png")) {
-                        setGauges(true);
-                        addProgress(1, progress_secondbar, solidbarref1, brokensolidref1, 'bar2');
-                        addAlert(2, progress_secondbar);
-                    }
-                    if (e.code === 'KeyE' && IsHovered(solidbarref2, HOVERDIST) && itemsref.current.includes("/assets/tools/cover.jpg")) {
-                        roperef.current.object3D.visible = true;
-                        if (progress_firstbar.current >= 100 && progress_secondbar.current >= 100 && !cine) startCine();
-                    }
-                    if (e.code === 'KeyE') {
-                        const pl = props.find({
-                            "useVRGameLoop.useEffect.down.pl": (p)=>p.spawn.src === 'plate' && p.el.object3D.visible
-                        }["useVRGameLoop.useEffect.down.pl"]);
-                        if (pl && IsHovered({
-                            current: pl.el
-                        }, PICKUPDIST)) {
-                            pl.el.object3D.visible = false;
-                            addEnergy(20);
-                        }
-                    }
-                    if (e.code === 'KeyE') {
-                        const h = props.find({
-                            "useVRGameLoop.useEffect.down.h": (p)=>p.spawn.src === 'hammer' && p.el.object3D.visible
-                        }["useVRGameLoop.useEffect.down.h"]);
-                        if (h) {
-                            PickUp({
-                                current: h.el
-                            }, '/assets/tools/hammer.png', PICKUPDIST);
-                            if (!h.el.object3D.visible) h.phys?.remove();
-                        }
-                    }
-                    if (e.code === 'KeyE' && itemsref.current.includes(HAMMER) && rockHovered()) hitRock();
-                    if (e.code === 'ShiftLeft') {
-                        (0, __TURBOPACK__imported__module__$5b$project$5d2f$app$2f$utils$2f$vrPhysics$2f$page$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["setAnimation"])(chooseref, 'run', 0.0001);
-                        SPEED = 18;
-                        runEffect = true;
-                    }
-                    if (e.code === 'KeyG' && inventoryref.current) {
-                        inventoryref.current.style.display = 'grid';
-                    }
-                    if (e.code === 'Space' && playerPhysics.onGround) {
-                        playerPhysics.vy = JUMP;
-                        JumpEffects = true;
-                    }
-                    if (e.code === 'Escape') {
-                        menuSounds[0].play();
-                        setPause({
-                            "useVRGameLoop.useEffect.down": (p)=>!p
-                        }["useVRGameLoop.useEffect.down"]);
-                    }
+                    run(e.code, 'down', e);
                 }
             }["useVRGameLoop.useEffect.down"];
             const up = {
                 "useVRGameLoop.useEffect.up": (e)=>{
                     keys[e.code] = false;
-                    if (e.code === 'ShiftLeft') {
-                        (0, __TURBOPACK__imported__module__$5b$project$5d2f$app$2f$utils$2f$vrPhysics$2f$page$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["setAnimation"])(chooseref, 'walk', 0.0001);
-                        SPEED = 9;
-                        runEffect = false;
-                    }
-                    if (e.code === 'KeyG' && inventoryref.current) {
-                        inventoryref.current.style.display = 'none';
-                    }
+                    run(e.code, 'up', e);
                 }
             }["useVRGameLoop.useEffect.up"];
             const onMouseMovenormal = {
@@ -6897,7 +7006,8 @@ function useVRGameLoop(refs, itemsref, setItems, pauseRef, timerRef, setPause, s
                         tableref,
                         sawmachineref,
                         rackref,
-                        kitref
+                        kitref,
+                        hammerref
                     ].every({
                         "useVRGameLoop.useEffect.step": (r)=>r?.current?.getObject3D('mesh')
                     }["useVRGameLoop.useEffect.step"])) {
@@ -8226,6 +8336,10 @@ module.exports = {
         "kick his ass(50% Chance to Win/Lose)",
         " leave. (Fail the deal , cell mate will remember)"
     ],
+    "back_to_kid": [
+        "unknown_B : thank man! take this.",
+        "Gustave : alright , thanks friend"
+    ],
     "morning4": [
         "Gustave : hey dealer , you know someone who leave prison before?",
         "Dealer : why you ask?",
@@ -8246,7 +8360,7 @@ module.exports = {
         "Gustave: Alright, please help me. I have a really special case. Can you tell him your story...?",
         "Cook: Alright, I need 3 smooth wood, 3 toothpaste, and 2 packs of cigs.",
         "Gustave: Is this with a discount? (What a bastard).",
-        "Cook: Yes, I have these terms. Accept the deal.",
+        "Gustave: Yes, I have these terms. Accept the deal.",
         "Gustave: you are about to give it for free you damn bastard.",
         "Gustave: No, I don't have them. I'll see what I can do."
     ],

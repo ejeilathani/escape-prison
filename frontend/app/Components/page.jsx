@@ -46,6 +46,7 @@ const ASSETS = [
   ['lightModel' , '/assets/lights/light.glb'],
   ['lightEffectModel' , '/assets/lights/lighteffect.glb'],
   ['plateModel', '/assets/kitchentools/plate.glb'],
+ ['thickdoorModel' , '/assets/Doors/thickdoor.glb'],
 ];
 
 // 2.4 = the two identical cell lights that used to be here, merged into one (one dynamic light less on every pixel)
@@ -95,6 +96,7 @@ const ENTITIES = [
 ['lightEffectref', { 'gltf-model': '#lightEffectModel', visible: 'false' }],
 ['lightref', { 'gltf-model': '#lightModel', visible: 'false' }],
 ['plateref', { 'gltf-model': '#plateModel', visible: 'false' }],
+['thickdoorref' , {'gltf-model' : '#thickdoorModel' , visible : 'false'}]
 ];
 
 export default function MainComponents({ refs }) {
