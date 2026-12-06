@@ -5,7 +5,7 @@ import { Addscene, Delscene, Addassetitem, Addentity } from 'aframe-tags-helper'
 const S = 'main';
 
 const ASSETS = [
-  ['landModel', '/assets/finalmap1.7.glb'],
+  ['landModel', '/assets/finalmap2.0.glb'],
   ['prisonerModel', '/assets/prisoner/prisoner.glb'],
   ['nestedprisonerModel', '/assets/prisoner/nestedActionFinalprisoner1.1.glb'],
   ['idleprisonerModel', '/assets/prisoner/idle.glb'],
@@ -14,6 +14,7 @@ const ASSETS = [
   ['solidbarModel1', '/assets/tools/solidwindow.glb'],
   ['solidbarModel2', '/assets/tools/solidwindow.glb'],
   ['raspModel', '/assets/tools/file_or_rasp.glb'],
+  ['bedModel', '/assets/tools/bed.glb'],
   ['brokensolid', '/assets/tools/solid.glb'],
   ['brokensolid1', '/assets/tools/solid.glb'],
   ['ropeModel', '/assets/tools/coverrope.glb'],
@@ -47,6 +48,7 @@ const ASSETS = [
   ['lightEffectModel' , '/assets/lights/lighteffect.glb'],
   ['plateModel', '/assets/kitchentools/plate.glb'],
  ['thickdoorModel' , '/assets/Doors/thickdoor.glb'],
+ ['fencedoorModel' , '/assets/Doors/fenceDoor.glb']
 ];
 
 // 2.4 = the two identical cell lights that used to be here, merged into one (one dynamic light less on every pixel)
@@ -71,6 +73,7 @@ const ENTITIES = [
   ['rasptool', { 'gltf-model': '#raspModel', position: '34.00  0.7  -12.74', rotation: '0 140 90', scale: '0.0025 0.0013 0.0025', matrixAutoUpdate: 'false' }],
   ['roperef', { 'gltf-model': '#ropeModel', scale: '1 1 1', position: '1.72 1.23 1.15', rotation: '0 200 0', matrixAutoUpdate: 'false', visible: 'false' }],
   ['coverref', { 'gltf-model': '#coverModel', scale: '1 1 1', position: '2.1 3 -0.5', rotation: '0 -35 0' }],
+  ['bedref', { 'gltf-model': '#bedModel', position: '1.86 2.6 -0.4', rotation: '0 -40 0', scale: '1 1 1', matrixAutoUpdate: 'false' }],
   ['chairref1', { 'gltf-model': '#chairModel1', scale: '1 1 1', position: '-26.5 0 -26.1', rotation: '0 0 0', matrixAutoUpdate: 'false' }],
   ['chairref2', { 'gltf-model': '#chairModel2', scale: '1 1 1', position: '-22.5 0 -31.1', rotation: '0 0 0', matrixAutoUpdate: 'false' }],
   ['chairref3', { 'gltf-model': '#chairModel3', scale: '1 1 1', position: '-30.5 0 -31.1', rotation: '0 0 0', matrixAutoUpdate: 'false' }],
@@ -92,11 +95,12 @@ const ENTITIES = [
 ['hammerref', {'gltf-model': '#hammerModel', visible: 'false' }],
 ['halfmarbleref' , {'gltf-model' : '#halfmarbleModel', visible : 'false'}],
 ['marbleref', {'gltf-model': '#marbleModel', visible: 'false' }],
-['brokenmarbleref' , {'gltf-model' : '#brokenmarbleModel' , visible : true , position : "65.24 0.02 -35.63" , rotation: '0 0 0'}],
+['brokenmarbleref' , {'gltf-model' : '#brokenmarbleModel' , visible : true , position : "65.24 -0.06 -35.63" , rotation: '0 0 0'}],
 ['lightEffectref', { 'gltf-model': '#lightEffectModel', visible: 'false' }],
 ['lightref', { 'gltf-model': '#lightModel', visible: 'false' }],
 ['plateref', { 'gltf-model': '#plateModel', visible: 'false' }],
-['thickdoorref' , {'gltf-model' : '#thickdoorModel' , visible : 'false'}]
+['thickdoorref' , {'gltf-model' : '#thickdoorModel' , visible : 'false'}],
+['fencedoorref' , {'gltf-model': '#fencedoorModel' , visible : 'false'}]
 ];
 
 export default function MainComponents({ refs }) {

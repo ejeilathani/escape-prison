@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "pack": "bunx repomix && powershell -NoProfile -Command \"Compress-Archive -Path summary.md -DestinationPath summary.zip -Force; Remove-Item summary.md\"",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -20,6 +21,7 @@
     "next": "16.3.5",
     "react": "19.2.8",
     "react-dom": "19.2.8",
+    "table-fsm": "^0.2.0",
     "three-mesh-bvh": "^0.9.16"
   },
   "devDependencies": {

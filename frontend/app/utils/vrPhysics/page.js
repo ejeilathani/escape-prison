@@ -442,6 +442,8 @@ export const spawnSleep = (THREE, sourceRef, sceneEl, { x, y, z, yaw = 0, scale 
     xMin, xMax          زاوية الدوران على X بالدرجات
     speed               درجة/ثانية
     zPerDeg, maxTravel  كل 1° = zPerDeg على z، وأقصى مسافة بالـ blocks
+    fxEnd: {x, y, z}    (اختياري) موقع الـ beam بآخر الدوران، بيتحرك خط مستقيم من fx لـ fxEnd
+    swing               'x' (الافتراضي، فوق/تحت) | 'y' (يمين/شمال، xMin/xMax بتصير زاوية yaw وبتحل مكان yaw) | 'z'
     zDir                -1 = z بتنقص (الافتراضي) ، 1 = بتزيد
     respawn {x,y,z}     وين يرجع اللاعب لما ينصاب
     cooldown            ثواني بين إصابة وإصابة
@@ -450,9 +452,11 @@ export const spawnSleep = (THREE, sourceRef, sceneEl, { x, y, z, yaw = 0, scale 
 export const spawnLight = (THREE, lightSrcRef, fxSrcRef, sceneEl, cfg ) => {
   const {
     x, y, z, yaw = 0,
-    fx,
+    fx, fxEnd,
     xMin = -90, xMax = -30, speed = 15,
-    zPerDeg = 0.5, maxTravel = 10, zDir = -1, axis = 'z', reverse = false,
+    zPerDeg = 0.5, maxTravel = 10, zDir = -1, axis = 'z', reverse = false, swing = 'x',
+    tilt = 0,
+    afterEscape = false,
     respawn, cooldown = 2,
   } = cfg;
 
@@ -479,31 +483,56 @@ export const spawnLight = (THREE, lightSrcRef, fxSrcRef, sceneEl, cfg ) => {
   const beam = make(fxSrc, fx, 0);
     const rMin = THREE.MathUtils.degToRad(xMin);
   const rMax = THREE.MathUtils.degToRad(xMax);
-  light.el.object3D.rotation.x = reverse ? rMax : rMin;
+  light.el.object3D.rotation[swing] = reverse ? rMax : rMin;
+
+if (swing === 'y') {              
+  light.el.object3D.rotation.order = 'YXZ';
+  light.el.object3D.rotation.x = THREE.MathUtils.degToRad(tilt);
+}
 
   return {
     el: light.el,
     fxEl: beam.el,
     fxMesh: beam.mesh,
-    fx, respawn, cooldown, axis, speed: THREE.MathUtils.degToRad(speed),
-     xMin: rMin, xMax: rMax, reverse,
+    fx, fxEnd, respawn, cooldown, axis, speed: THREE.MathUtils.degToRad(speed),
+     xMin: rMin, xMax: rMax, reverse, swing,
+     tilt: THREE.MathUtils.degToRad(tilt),
     zPerDeg, maxTravel, zDir,
     dir: 1, cool: 0, travel: -1, box: null,
+    locked: afterEscape, afterEscape,
     dispose: () => { light.el.remove(); beam.el.remove(); },
   };
 };
 
 // بتنادى كل frame
 export const updateLight = (THREE, l, dt) => {
+  const k = l.swing;
   const r = l.el.object3D.rotation;
-  if (r.x < l.xMin || r.x > l.xMax) r.x = l.xMin;
-  r.x += l.dir * l.speed * dt;
-  if (r.x >= l.xMax) { r.x = l.xMax; l.dir = -1; }
-  else if (r.x <= l.xMin) { r.x = l.xMin; l.dir = 1; }
-  const deg = THREE.MathUtils.radToDeg(l.reverse ? l.xMax - r.x : r.x - l.xMin);
-  const travel = Math.min(deg * l.zPerDeg, l.maxTravel);
-    l.fxEl.object3D.position[l.axis] = l.fx[l.axis] + l.zDir * travel;
+  if (l.swing === 'y') {        // tilt: A-Frame resets rotation.x after attach, so it is re-applied every frame
+    r.order = 'YXZ';
+    r.x = l.tilt;
+  }
+  if (r[k] < l.xMin || r[k] > l.xMax) r[k] = l.xMin;
+  r[k] += l.dir * l.speed * dt;
+  if (r[k] >= l.xMax) { r[k] = l.xMax; l.dir = -1; }
+  else if (r[k] <= l.xMin) { r[k] = l.xMin; l.dir = 1; }
+  const deg = THREE.MathUtils.radToDeg(l.reverse ? l.xMax - r[k] : r[k] - l.xMin);
+  // fxEnd: the beam slides in a straight line from fx (start of the swing) to fxEnd (end of the swing)
+  const travel = l.fxEnd ? deg / Math.max(THREE.MathUtils.radToDeg(l.xMax - l.xMin), 1e-6) : Math.min(deg * l.zPerDeg, l.maxTravel);
+  if (l.fxEnd) l.fxEl.object3D.position.set(
+    l.fx.x + (l.fxEnd.x - l.fx.x) * travel,
+    l.fx.y + (l.fxEnd.y - l.fx.y) * travel,
+    l.fx.z + (l.fxEnd.z - l.fx.z) * travel
+  );
+  else l.fxEl.object3D.position[l.axis] = l.fx[l.axis] + l.zDir * travel;
   if (travel !== l.travel) { l.travel = travel; l.box = null; } // الـ box بينحسب من جديد
+};
+
+export const resetLight = (l) => {
+  l.el.object3D.rotation[l.swing] = l.reverse ? l.xMax : l.xMin;
+  l.dir = l.reverse ? -1 : 1;
+  l.travel = -1; l.box = null; l.cool = 0;
+  l.fxEl.object3D.position.set(l.fx.x, l.fx.y, l.fx.z);
 };
 
 // true إذا الـ beam لمس اللاعب (وبيبدأ الـ cooldown)

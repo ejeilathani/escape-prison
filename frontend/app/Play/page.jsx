@@ -13,14 +13,21 @@ import Intro from "../Components/intro/page.jsx";
 import NpcChoice from "../Components/chatchoice/page.jsx";
 import Fight from "../Components/fight/page.jsx";
 import MapView from "../Components/mapview/page.jsx";
+import SawGame from "../Components/sawgame/page.jsx";
+import StashBox from "../Components/stashbox/page.jsx";
+import WinScreen from "../Components/winscreen/page.jsx";
 import DIALOGUES from "@/public/data/dialogues.json";
 import POLICE_JSON from "@/public/data/policestatments.json";
 import Energy from "../Components/energy/page.jsx";
-import { Multiuserefnull } from "multi-useref";
+import { Multiuserefnull , Multiuserrefboolean} from "multi-useref";
 import EditMode from "../Components/editmode/page.jsx";
 import MissionHUD from "../Components/missionhud/page.jsx";
 import { makeAudio } from "@/app/utils/settings";
-import { DAY_CONVERSATIONS } from "@/app/utils/dayConversations";
+import MissionMap from "../Components/missionmap/page.jsx";
+import { MISSION_CONFIG, talkOpen, nightKeys } from "@/app/utils/dayConversations";
+import { missionCan, missionSend, MISSION_A_RULES, MISSION_B_RULES, MISSION_C_RULES, MISSION_FINAL_RULES, DEAL_RULES } from "@/app/utils/stateMachine";
+import MissionMarker from "../Components/missionmarker/page.jsx";
+import { stepOf } from "@/app/utils/missionLocations.js";
 
 const { night1: NIGHT1, morning1: MORNING1, night2: NIGHT2 } = DIALOGUES;
 const INTRO = [DIALOGUES.intro.join(' ')]; // the whole intro as one block
@@ -29,9 +36,20 @@ const KID = (DIALOGUES.morning2 ?? []).map(stripNote);
 const GANG = DIALOGUES['mission B'] ?? [];
 const MISSION_C_ANSWERS = (DIALOGUES['unknown C answers'] ?? []).map((t) => t.trim());
 const MISSION_C = DIALOGUES['mission C'] ?? [];
+/* position of each reply inside DIALOGUES['unknown C answers'] + its clip in speechaudio/unknownC/ */
+const C_ANSWER = {
+  nice:  { at: 0, clip: 'unknownC/missionC_completedoption_1' },     // option 2 done: "nice to deal with you sir"
+  empty: { at: 1, clip: 'unknownC/acceptdeal_emptyinventory' },    // accepted with no wood: "your inventory is empty"
+  lower: { at: 2, clip: 'unknownC/missionC_completeoption_2' },   // option 1 done: "i will take that but with lower price"
+  later: { at: 3, clip: 'unknownC/missionC_uncompleteoption_3' },  // option 3: "see you next time save some for me"
+};
 const MISSION_A = DIALOGUES['mission A'] ?? [];
 const FINAL = DIALOGUES['final mission'] ?? [];
 const MORNING4 = DIALOGUES.morning4 ?? [];
+const NIGHT3 = DIALOGUES.night3 ?? [];
+const MORNING3 = DIALOGUES.morning3 ?? [];
+const NIGHT4 = DIALOGUES.night4 ?? [];
+const ESCAPE = DIALOGUES.escape ?? [];
 const MAP_KEY = itemKey('map');
 const POLICE = POLICE_JSON.police ?? [];
 const POLICE_ACTION = POLICE_JSON.police_action ?? [];
@@ -52,6 +70,10 @@ const SENTENCES = [
   ...MISSION_A,
   ...FINAL,
   ...MORNING4,
+  ...NIGHT3,
+  ...MORNING3,
+  ...NIGHT4,
+  ...ESCAPE,
 ];
 
 const MORNING1_AT = INTRO.length + NIGHT1.length;
@@ -71,8 +93,17 @@ const FINAL_AT = MISSION_A_END;
 const FINAL_END = FINAL_AT + FINAL.length;
 const MORNING4_AT = FINAL_END;
 const MORNING4_END = MORNING4_AT + MORNING4.length;
+
+/* ---------- nights 3 / 4, morning 3 and the escape night (blocks appended after morning4) ---------- */
+const NIGHT3_AT = MORNING4_END;
+const MORNING3_AT = NIGHT3_AT + NIGHT3.length;
+const NIGHT4_AT = MORNING3_AT + MORNING3.length;
+const ESCAPE_AT = NIGHT4_AT + NIGHT4.length;
+const ESCAPE_END = ESCAPE_AT + ESCAPE.length;
+/* night dialogue key (DAY_CONVERSATIONS[n].night) -> where its block starts */
+const NIGHT_AT = { night2: NIGHT2_AT, night3: NIGHT3_AT, night4: NIGHT4_AT, escape: ESCAPE_AT };
 const FINAL_CHOICE_AT = FINAL_END - 2;
-const FINAL_COST = [{ id: 'wood', qty: 3 }, { id: 'toothpaste', qty: 3 }, { id: 'tobacco', qty: 2 }] ;
+const FINAL_COST = MISSION_CONFIG.missionFinal.cost; // set in utils/dayConversations.js
 const stripSpeaker = (t) => t.replace(/^[^:]+:\s*/, '').trim();
 const FINAL_FORCE = stripSpeaker(FINAL[FINAL.length - 2] ?? '');
 const FINAL_LEAVE = stripSpeaker(FINAL[FINAL.length - 1] ?? '');
@@ -99,6 +130,16 @@ const dealerBlock = (start, lines, clips) => {
   let n = 0;
   lines.forEach((l, i) => { if (isDealerLine(l) && clips[n]) VOICE[start + i] = DEALER_DIR + clips[n++]; });
 };
+/* any other NPC: clips live in speechaudio/<dir>/, matched to that speaker's lines in order */
+const npcBlock = (dir, isLine) => (start, lines, clips, count = lines.length) => {
+  let n = 0;
+  for (let i = 0; i < count; i++) if (isLine(lines[i]) && clips[n]) VOICE[start + i] = dir + clips[n++];
+};
+const unknownABlock = npcBlock('unknownA/', (t) => /^\s*unknown\s*A\s*:/i.test(t));
+const gangBlock = npcBlock('unknownB/', (t) => /^\s*corner\s*gang\s*leader\s*:/i.test(t));
+const kidBlock = npcBlock('kid/', (t) => /^\s*unknown\s*:/i.test(t));
+const unknownCBlock = npcBlock('unknownC/', (t) => /^\s*unknown\s*C\s*:/i.test(t));
+const cookBlock = npcBlock('cook/', (t) => /^\s*cook\s*:/i.test(t));
 INTRO.forEach((_, i) => { VOICE[i] = 'intro'; }); // one clip over the whole intro
 voiceBlock(INTRO.length, NIGHT1, ['firsttalkcellmate_1', 'firsttalkcellmate_2', 'firsttalkcellmate_3']);
 voiceBlock(MORNING1_AT, MORNING1, ['firstmorning_1'], MORNING1.length - 2);
@@ -112,6 +153,21 @@ cellmateBlock(MORNING1_AT, MORNING1, ['morning_1_1', 'morning_1_2']);
 cellmateBlock(NIGHT2_AT, NIGHT2, ['night_2_1', 'night_2_2', 'night_2_3']);
 dealerBlock(MORNING1_AT, MORNING1, ['morning_1_1', 'morning_1_2', 'morning_1_3']);
 dealerBlock(MORNING4_AT, MORNING4, ['morning_4_1', 'morning_4_2', 'morning_4_3']);
+voiceBlock(NIGHT3_AT, NIGHT3, ['night3_1', 'night3_2', 'night3_3']);
+voiceBlock(ESCAPE_AT, ESCAPE, ['escape']);
+cellmateBlock(NIGHT3_AT, NIGHT3, ['night_3_1', 'night_3_2']);
+cellmateBlock(MORNING3_AT, MORNING3, ['morning_3_1', 'morning_3_2']);
+cellmateBlock(ESCAPE_AT, ESCAPE, ['escape']);
+kidBlock(KID_AT, KID, ['missionB_kid_1', 'missionB_kid_2']);
+unknownABlock(MISSION_A_AT, MISSION_A, ['missionA_1', 'missionA_2', 'missionA_3']);
+gangBlock(GANG_AT, GANG, ['missionB_1', 'missionB_2']);
+unknownCBlock(MISSION_C_AT, MISSION_C, ['missionC_question_1']); // first line of the whole mission C dialogue
+cookBlock(FINAL_AT, FINAL, ['map_mission_1', 'map_mission_2']);
+const policeBlock = npcBlock('police/', (t) => /^\s*policeman\s*:/i.test(t));
+policeBlock(POLICE_AT, POLICE, ['unauthenticated_toEnter_room']);          // police: دخول غرفة بلا إذن
+policeBlock(POLICE_ACTION_AT, POLICE_ACTION, ['whenalert100%']);           // police_action: وصول الـ alert إلى 100
+policeBlock(POLICE_WORKSHOP_AT, POLICE_WORKSHOP, ['workshop_work']);       // police_workshop: اعمل 30 ثانية أولاً
+policeBlock(POLICE_AFTER_LEAVE_AT, POLICE_AFTER_LEAVE, ['ucantenterworkshopagain']); // police_after_leave: لا يمكنك الدخول مرة أخرى
 const OPTIONS = MORNING1.slice(-2).map((t) => t.trim());
 const KID_OPTIONS = KID.slice(-2).map((t) => t.trim());
 const GANG_OPTIONS = GANG.slice(-2).map((t) => t.trim());
@@ -128,7 +184,7 @@ const FIGHT_C_AT = FIGHT_B_AT + 1;
 const REPLY_AT = FIGHT_C_AT + 1;
 const KID_REPLY_AT = REPLY_AT + OPTIONS.length;
 const MISSION_C_REPLY_AT = KID_REPLY_AT + KID_OPTIONS.length;
-const KID_WAIT_AT = MISSION_C_REPLY_AT + MISSION_C_OPTIONS.length;
+const KID_WAIT_AT = MISSION_C_REPLY_AT + MISSION_C_ANSWERS.length;
 const KID_THANKS_AT = KID_WAIT_AT + 1;
 const MISSION_C_DONE_AT = KID_THANKS_AT + 1;
 const FINAL_LEAVE_AT = MISSION_C_DONE_AT + 1;
@@ -157,12 +213,16 @@ const STOPS = [
   MISSION_A_END,
   FINAL_END,
   MORNING4_END,
+  MORNING3_AT,
+  NIGHT4_AT,
+  ESCAPE_AT,
+  ESCAPE_END,
    POLICE_ACTION_AT + POLICE_ACTION.length,
   POLICE_AFTER_LEAVE_AT,
 ];
 const ends = (n) => STOPS.includes(n) || n > REPLY_AT;
-const KID_REWARDS = ['razor', 'wood', 'tobacco'] ;
 const FIGHT_ENERGY = 70;
+const MISSION_C_ENERGY = 70;
 
 const ENV = {
   day: {
@@ -184,66 +244,16 @@ const ENV = {
 };
 
 /* -------------------------------------------------------------------------
-   MISSIONS - fill in `text` for each mission to show what the player must do.
-   Each `text` is intentionally left empty so you can fill it in later
-   (the HUD card shows only the label until a text is written).
+   MISSIONS - built from MISSION_CONFIG (app/utils/dayConversations.js).
+   Label / text / cost / give / next of every mission are edited there, in one place.
    Keys are switched by setMission(key): from this page (deals / fights) and from
    useVRGameLoop (morning1 at day start, breakRock after the escape, escape after
    the rock is broken). If the spotlight (lightEffect) touches the player the
    current mission is rolled back to its start (checkpoint in useVRGameLoop).
    -------------------------------------------------------------------------*/
-const MISSIONS = {
-  night1: {
-    id: 'night1',
-    label: 'Night 1',
-    text: '',
-  },
-  morning1: {
-    id: 'morning1',
-    label: 'Morning 1',
-    text: '',
-  },
-  missionA: {
-    id: 'missionA',
-    label: 'Mission A',
-    text: '',
-  },
-  night2: {
-    id: 'night2',
-    label: 'Night 2',
-    text: '',
-  },
-  missionB: {
-    id: 'missionB',
-    label: 'Mission B',
-    text: '',
-  },
-  missionC: {
-    id: 'missionC',
-    label: 'Mission C',
-    text: '',
-  },
-  missionFinal: {
-    id: 'missionFinal',
-    label: 'Final Mission',
-    text: '',
-  },
-  breakBars: {
-    id: 'breakBars',
-    label: 'Window Bars',
-    text: '',
-  },
-  breakRock: {
-    id: 'breakRock',
-    label: 'Spotlight & Rock',
-    text: '',
-  },
-  escape: {
-    id: 'escape',
-    label: 'Escape',
-    text: '',
-  },
-};
+const MISSIONS = Object.fromEntries(
+  Object.entries(MISSION_CONFIG).map(([id, c]) => [id, { id, label: c.label, text: c.text ?? '' }])
+);
 
 export default function VRScence() {
 const refs = Multiuserefnull({ NPC1pressE: false, energyref: 100 });
@@ -255,18 +265,19 @@ refs.onBarBroken = (bar) => {
   const [loading, setLoading] = useState(true);
   const [intro, setIntro] = useState(true);
   const [pause, setPause] = useState(false);
+  const [won, setWon] = useState(false);
   const pauseRef = useRef(false);
   const [interialtimer, setinterialtimer] = useState(60);
   const [phase, setPhase] = useState('night');
-  const timerRef = useRef(null);
+  
 
   const [lightLost, setLightLost] = useState(false);
-  const lightLostTimerRef = useRef(null);
+ 
 
   useEffect(() => {
-    pauseRef.current = pause || intro || lightLost;
-    timerRef.current = interialtimer;
-  }, [pause, interialtimer, intro, lightLost]);
+    pauseRef.current = pause || intro || lightLost || won;
+    refs.timerRef.current = interialtimer;
+  }, [pause, interialtimer, intro, lightLost, won]);
 
   // Loading screen fade out once scene initializes
   useEffect(() => {
@@ -281,30 +292,36 @@ refs.onBarBroken = (bar) => {
   const [chatStep, setChatStep] = useState(-1);
   const [npcList, setNpcList] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
+  const [sawOpen, setSawOpen] = useState(false);
+  const [stash, setStash] = useState([]);
+  const [stashOpen, setStashOpen] = useState(false);
   const [interactPrompt, setInteractPrompt] = useState('');
-  refs.NPC1pressE.current = chatStep >= 0 || npcList || mapOpen;
+  refs.NPC1pressE.current = chatStep >= 0 || npcList || mapOpen || sawOpen || stashOpen || won;
 
-  /* Gustave voice: a clip per voiced line; picked options set pendingVoice before changing the step */
-  const voiceRef = useRef(null);
-  const voiceName = useRef(null);
-  const pendingVoice = useRef(null);
+  
   const stopVoice = () => {
-    voiceRef.current?.pause();
-    voiceRef.current = null;
-    voiceName.current = null;
+    refs.voiceRef.current?.pause();
+    refs.voiceRef.current = null;
+    refs.voiceName.current = null;
   };
-  const playVoice = (name) => {
+  /* `list` = one clip name or an array played one after another; a name with a folder ('kid/..') is under speechaudio/, otherwise Gustave/ */
+  const playVoice = (list) => {
+    const [name, ...rest] = [].concat(list);
     stopVoice();
-    const a = makeAudio(encodeURI((name.startsWith(CELLMATE_DIR) || name.startsWith(DEALER_DIR) ? VOICE_ROOT : VOICE_DIR) + name + '.mp3'));
-    a.onended = () => { if (voiceRef.current === a) voiceName.current = null; };
-    voiceRef.current = a;
-    voiceName.current = name;
+    const a = makeAudio(encodeURI((name.includes('/') ? VOICE_ROOT : VOICE_DIR) + name + '.mp3'));
+    a.onended = () => {
+      if (refs.voiceRef.current !== a) return;
+      refs.voiceName.current = null;
+      if (rest.length) playVoice(rest);
+    };
+    refs.voiceRef.current = a;
+    refs.voiceName.current = name;
     a.play().catch(() => {});
   };
   useEffect(() => {
-    const v = pendingVoice.current ?? VOICE[chatStep];
-    pendingVoice.current = null;
-    if (v) { if (v !== voiceName.current) playVoice(v); }
+    const v = refs.pendingVoice.current ?? VOICE[chatStep];
+   refs.pendingVoice.current = null;
+    if (v) { if ([].concat(v)[0] !== refs.voiceName.current) playVoice(v); }
     else if (chatStep < 0 || !HOLD.includes(chatStep)) stopVoice();
   }, [chatStep]);
   useEffect(() => stopVoice, []);
@@ -344,13 +361,51 @@ refs.onBarBroken = (bar) => {
     }
   };
 
+  const relockPointer = () => {
+    const canvas = document.querySelector('a-scene canvas');
+    if (canvas && document.pointerLockElement !== canvas) {
+      const r = canvas.requestPointerLock();
+      if (r && r.catch) r.catch(() => {});
+    }
+  };
+
+  /* ---------- saw minigame: green = 3 smooth wood, red = 3 scrap wood ---------- */
+  const closeSaw = () => {
+    setSawOpen(false);
+    relockPointer();
+  };
+
+  const finishSaw = (result) => {
+    const key = itemKey(result === 'green' ? 'wood' : 'scrap');
+    setItems((p) => [...p, key, key, key]);
+    refs.completeWork?.();
+    closeSaw();
+  };
+
+  /* ---------- stash under the bed ---------- */
+  const closeStash = () => {
+    setStashOpen(false);
+    relockPointer();
+  };
+
+  useEffect(() => {
+    refs.openSawGame = () => {
+      setSawOpen(true);
+      if (document.pointerLockElement) document.exitPointerLock();
+    };
+    refs.openStash = () => setStashOpen(true);
+    refs.winGame = () => {
+      setWon(true);
+      if (document.pointerLockElement) document.exitPointerLock();
+    };
+  }, []);
+
   useEffect(() => {
     const onKey = (e) => {
       const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
       if (!m || e.repeat || refs.NPC1pressE.current) return;
       if (refs.inventoryref.current?.style.display !== 'grid') return;
-      const key = itemsref.current[Number(m[1]) - 1];
-      if (key) activateItem(key);
+      if (m[1] === '1' && itemsref.current.includes(MAP_KEY)) activateItem(MAP_KEY);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -359,23 +414,52 @@ refs.onBarBroken = (bar) => {
   const [energy, setEnergy] = useState(100);
   const fighting = chatStep === FIGHT_AT || chatStep === FIGHT_B_AT || chatStep === FIGHT_C_AT;
 
+/* ---- M: small mission map ---- */
+const [miniMap, setMiniMap] = useState(false);
+const miniMapBlocked = pause || intro || npcList || mapOpen || sawOpen || stashOpen || won || fighting || chatStep >= 0;
+const miniMapBlockedRef = useRef(false);
+miniMapBlockedRef.current = miniMapBlocked;
+
+useEffect(() => {
+  const onKey = (e) => {
+    if (e.code !== 'KeyM' || e.repeat || miniMapBlockedRef.current) return;
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    setMiniMap((v) => !v);
+  };
+  window.addEventListener('keydown', onKey);
+  return () => window.removeEventListener('keydown', onKey);
+}, []);
+
+const getMapState = () => {
+  const p = refs.walkref.current?.object3D;
+  return {
+    key: refs.activeMissionKeyRef.current,
+    x: p?.position.x,
+    z: p?.position.z,
+    yaw: p?.rotation.y ?? 0,
+    flags: { ...refs.dayFlags?.(), cellmate: !!refs.morningDoneRef?.current },
+  };
+};
+
   /* ---- mission HUD state ---- */
   const [currentMission, setCurrentMission] = useState(null);
-  const currentMissionRef = useRef(null);
+
 
   const setMission = (key) => {
     if (key === 'missionFinal' && !morning4Done.current) key = 'morning4';
     if (refs.activeMissionKeyRef.current === key) return;
     refs.activeMissionKeyRef.current = key;
+    delete stepOf[key];
     const m = key ? (MISSIONS[key] ?? null) : null;
-    currentMissionRef.current = m;
+    refs.currentMissionRef.current = m;
     setCurrentMission(m);
   };
 
   const dismissLightLost = () => {
-    if (lightLostTimerRef.current) {
-      clearTimeout(lightLostTimerRef.current);
-      lightLostTimerRef.current = null;
+    if (refs.lightLostTimerRef.current) {
+      clearTimeout(refs.lightLostTimerRef.current);
+      refs.lightLostTimerRef.current = null;
     }
     setLightLost(false);
   };
@@ -383,18 +467,17 @@ refs.onBarBroken = (bar) => {
   /* called by useVRGameLoop when lightEffect touches the player */
   const onLightHitPlayer = () => {
     setLightLost(true);
-    if (lightLostTimerRef.current) clearTimeout(lightLostTimerRef.current);
-    lightLostTimerRef.current = setTimeout(() => {
-      lightLostTimerRef.current = null;
+    if (refs.lightLostTimerRef.current) clearTimeout(refs.lightLostTimerRef.current);
+    refs.lightLostTimerRef.current = setTimeout(() => {
+      refs.lightLostTimerRef.current = null;
       setLightLost(false);
     }, 1800);
   };
 
   useEffect(() => () => {
-    if (lightLostTimerRef.current) clearTimeout(lightLostTimerRef.current);
+    if (refs.lightLostTimerRef.current) clearTimeout(refs.lightLostTimerRef.current);
   }, []);
 
-  refs.currentMissionRef = currentMissionRef;
   refs.setEnergy = setEnergy;
   useEffect(() => {
     if (phase === 'day') {
@@ -414,13 +497,18 @@ refs.onBarBroken = (bar) => {
   const morning4Done = useRef(false);
   refs.morning4DoneRef = morning4Done;
   const night2Done = useRef(false);
+  const dayRef = useRef(0); // current day number, written by useVRGameLoop (startDay / load)
+  const seenTalks = useRef(new Set()); // dialogue keys already played once (saved with the game)
+  refs.dayRef = dayRef;
+  refs.seenTalksRef = seenTalks;
   refs.morningDoneRef = morningDone;
   refs.night2DoneRef = night2Done;
   refs.dealerStock = { get: () => dealerStock, set: setDealerStock };
+  refs.stash = { get: () => stash, set: setStash };
 
   useEffect(() => {
-    if (!intro && !currentMissionRef.current) {
-      setMission(phase === 'day' ? 'morning1' : 'night1');
+    if (!intro && !refs.currentMissionRef.current) {
+           setMission(phase === 'day' ? 'missionA' : 'night1');
     }
   }, [intro, phase]);
 
@@ -432,12 +520,24 @@ refs.onBarBroken = (bar) => {
     }
   }, []);
 
+  /* night N: play the dialogue DAY_CONVERSATIONS[N].night lists (night2, night3, night4, escape) once */
+  const nightSeen = (k) => (k === 'night2' ? night2Done.current : seenTalks.current.has(k));
   useEffect(() => {
-    if (phase === 'night' && morningDone.current && !night2Done.current) {
-      night2Done.current = true;
-      setChatStep(NIGHT2_AT);
-      setMission('night2');
+    if (phase !== 'night' || !morningDone.current) return;
+    const n = dayRef.current + 1;
+    const key = nightKeys(n).find((k) => NIGHT_AT[k] !== undefined && !nightSeen(k));
+    if (!key) return;
+    if (key === 'night2') night2Done.current = true;
+    else seenTalks.current.add(key);
+    setChatStep(NIGHT_AT[key]);
+        if (MISSIONS['night' + n]) {
+      refs.beforeNight.current = refs.activeMissionKeyRef.current;
+      setMission('night' + n);
     }
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase === 'day' && refs.activeMissionKeyRef.current?.startsWith('night')) setMission(refs.beforeNight.current);
   }, [phase]);
 
 const missionBLocked = () => refs.missionRef.current !== 'won';
@@ -446,7 +546,7 @@ const missionBLocked = () => refs.missionRef.current !== 'won';
     if (v === 'morning4') {
       if (morning4Done.current || !MORNING4.length) return;
       morning4Done.current = true;
-      if (refs.activeMissionKeyRef.current === 'morning4') setMission('missionFinal');
+      setMission('missionFinal');
       setChatStep(MORNING4_AT);
       return;
     }
@@ -454,6 +554,9 @@ const missionBLocked = () => refs.missionRef.current !== 'won';
       if (!morningDone.current) {
         morningDone.current = true;
         setChatStep(MORNING1_AT);
+      } else if (MORNING3.length && talkOpen('cellmateDay3', dayRef.current) && !seenTalks.current.has('morning3')) {
+        seenTalks.current.add('morning3');
+        setChatStep(MORNING3_AT);
       }
       return;
     }
@@ -469,7 +572,14 @@ const missionBLocked = () => refs.missionRef.current !== 'won';
       const d = refs.kidDealRef.current;
       const m = refs.missionBRef.current;
       if (m === 'failed') return;
-      if (m === 'won') setChatStep(KID_THANKS_AT);
+            if (m === 'won') {
+                if (!refs.kidPaidRef.current) {
+          refs.kidPaidRef.current = true;
+          settleMission('missionB');
+          setMission(hudAfter('back_to_kid'));
+        }
+        setChatStep(KID_THANKS_AT);
+      }
       else if (d === 'accepted') setChatStep(KID_WAIT_AT);
       else setChatStep(KID_AT);
       return;
@@ -477,7 +587,7 @@ const missionBLocked = () => refs.missionRef.current !== 'won';
     if (v === 'gang') {
       if (missionBLocked()) return;
       const m = refs.missionBRef.current;
-      if (refs.kidDealRef.current !== 'accepted' || m === 'won' || m === 'failed') return;
+      if (refs.kidDealRef.current !== 'accepted' || !missionCan(MISSION_B_RULES, m, 'WIN')) return;
       setChatStep(m === 'lost' ? FIGHT_B_AT : GANG_AT);
       return;
     }
@@ -525,87 +635,117 @@ const missionBLocked = () => refs.missionRef.current !== 'won';
 
 
 ) => {
-    // Show police_action dialogue
-    if (POLICE_ACTION.length) setChatStep(POLICE_ACTION_AT);
-    else setChatStep(POLICE_AT);
+    setChatStep(POLICE_ACTION.length ? POLICE_ACTION_AT : POLICE_AT);
 
-    // Penalty: undo the last broken bar or last mission completed in game
     const lastAction = lastActionsRef.current.pop();
 
-    if (lastAction === 'bar2') {
-      resetBar2();
-    } else if (lastAction === 'bar1') {
-      resetBar1();
-    } else if (lastAction === 'missionC') {
-      refs.missionCRef.current = null;
-    } else if (lastAction === 'missionB') {
-      refs.missionBRef.current = 'lost';
-    } else if (lastAction === 'missionA') {
-      refs.missionRef.current = 'lost';
-    } else {
-      // Fallback: undo any completed bar or mission
-      if (progress_secondbar.current >= 100) {
-        resetBar2();
-      } else if (progress_firstbar.current >= 100) {
-        resetBar1();
-      } else if (progress_secondbar.current > 0) {
-        resetBar2();
-      } else if (progress_firstbar.current > 0) {
-        resetBar1();
-      } else if (refs.missionCRef.current === 'won') {
-        refs.missionCRef.current = null;
-      } else if (refs.missionBRef.current === 'won') {
-        refs.missionBRef.current = 'lost';
-      } else if (refs.missionRef.current === 'won') {
-        refs.missionRef.current = 'lost';
-      }
-    }
+    const undoBar = { bar2: resetBar2, bar1: resetBar1 };
+    const missions = {
+      missionC: [refs.missionCRef, MISSION_C_RULES],
+      missionB: [refs.missionBRef, MISSION_B_RULES],
+      missionA: [refs.missionRef,  MISSION_A_RULES],
+    };
+    const penalize = ([ref, rules]) => {
+      ref.current = missionSend(rules, ref.current, 'POLICE_PENALTY');
+    };
+
+    // Penalty: undo the last broken bar or last mission completed in game
+    if (undoBar[lastAction]) return undoBar[lastAction]();
+    if (missions[lastAction]) return penalize(missions[lastAction]);
+
+    // Fallback: same priority as before (MIN_VALUE means "> 0")
+    const bar = [
+      [progress_secondbar, 100,              resetBar2],
+      [progress_firstbar,  100,              resetBar1],
+      [progress_secondbar, Number.MIN_VALUE, resetBar2],
+      [progress_firstbar,  Number.MIN_VALUE, resetBar1],
+    ].find(([p, min]) => p.current >= min);
+    if (bar) return bar[2]();
+
+    const m = Object.values(missions).find(([ref, rules]) => missionCan(rules, ref.current, 'POLICE_PENALTY'));
+    if (m) penalize(m);
+  };
+
+  /* ---------- rewards / costs / next HUD step: all read from MISSION_CONFIG ---------- */
+  const rewardKeys = (key) => (MISSION_CONFIG[key]?.give ?? []).flatMap(({ id, oneOf, qty = 1 }) => {
+    const pick = oneOf ? oneOf[Math.floor(Math.random() * oneOf.length)] : id;
+    return Array.from({ length: qty }, () => itemKey(pick));
+  });
+  const canPay = (key) => (MISSION_CONFIG[key]?.cost ?? []).every(({ id, qty = 1 }) => countOf(itemsref.current, itemKey(id)) >= qty);
+  /* take the mission's cost (if pay) from the inventory, then give its reward */
+  const settleMission = (key, pay = true) => {
+    const cost = pay ? (MISSION_CONFIG[key]?.cost ?? []) : [];
+    const give = rewardKeys(key);
+    setItems((p) => {
+      const next = [...p];
+      cost.forEach(({ id, qty = 1 }) => {
+        for (let n = 0; n < qty; n++) {
+          const k = next.indexOf(itemKey(id));
+          if (k >= 0) next.splice(k, 1);
+        }
+      });
+      return [...next, ...give];
+    });
+  };
+  const missionDone = (key) => {
+    if (key === 'missionA') return refs.missionRef.current === 'won';
+    if (key === 'missionB') return refs.missionBRef.current === 'won' || refs.missionBRef.current === 'failed';
+    if (key === 'missionC') return refs.missionCRef.current === 'won';
+    if (key === 'missionFinal') return itemsref.current.includes(MAP_KEY);
+    return false;
+  };
+  /* HUD key to show after `key` finished: its `next`, skipping missions that are already done */
+  const hudAfter = (key) => {
+    let k = MISSION_CONFIG[key]?.next ?? null;
+    for (let i = 0; k && missionDone(k) && i < 10; i++) k = MISSION_CONFIG[k]?.next ?? null;
+    return k;
   };
 
   const endFight = (won) => {
-    refs.missionRef.current = won ? 'won' : 'lost';
+    refs.missionRef.current = missionSend(MISSION_A_RULES, refs.missionRef.current, won ? 'WIN' : 'LOSE');
     if (won) {
       lastActionsRef.current.push('missionA');
-      setItems((p) => [...p, itemKey('tobacco')]);
-      setMission(phase === 'day' ? 'missionB' : 'night2');
+      settleMission('missionA');
+      setMission(hudAfter('missionA'));
     }
     setChatStep(-1);
   };
 
   const endFightB = (won) => {
-    refs.missionBRef.current = won ? 'won' : 'lost';
+    refs.missionBRef.current = missionSend(MISSION_B_RULES, refs.missionBRef.current, won ? 'WIN' : 'LOSE');
     if (won) {
       lastActionsRef.current.push('missionB');
-      setItems((p) => [...p, itemKey(KID_REWARDS[Math.floor(Math.random() * KID_REWARDS.length)])]);
-      setMission(
-        refs.missionCRef.current !== 'won'
-          ? 'missionC'
-          : (!itemsref.current.includes(MAP_KEY) ? 'missionFinal' : 'breakBars')
-      );
+      setMission(hudAfter('missionB'));
     }
     setChatStep(-1);
   };
 
   const endFightC = (won) => {
-    refs.missionFinalRef.current = won ? 'won' : 'lost';
+    refs.missionFinalRef.current = missionSend(
+  MISSION_FINAL_RULES, refs.missionFinalRef.current, won ? 'WIN' : 'LOSE'
+);
     if (won) {
-      setItems((p) => [...p, MAP_KEY]);
-      setMission('breakBars');
+      settleMission('missionFinal', false); // took it by force: reward only, no cost
+      setMission(hudAfter('missionFinal'));
     }
     setChatStep(-1);
   };
 
   const pick = (i) => {
-    pendingVoice.current = i === 0 ? 'acceptmission' : 'rejectmission';
-    refs.dealRef.current = i === 0 ? 'accepted' : 'refused';
+    refs.pendingVoice.current = i === 0 ? 'acceptmission' : 'rejectmission';
+    refs.dealRef.current = missionSend(
+  DEAL_RULES, refs.dealRef.current, i === 0 ? 'ACCEPT' : 'REFUSE'
+);
     if (i === 0) setMission('missionA');
     setChatStep(REPLY_AT + i);
   };
 
   const pickKid = (i) => {
-    pendingVoice.current = i === 0 ? 'acceptmission' : 'rejectmission';
-    refs.kidDealRef.current = i === 0 ? 'accepted' : 'refused';
-    if (i === 0) setMission('missionB');
+    refs.pendingVoice.current = i === 0 ? 'acceptmission' : 'rejectmission';
+    refs.kidDealRef.current = missionSend(
+  DEAL_RULES, refs.kidDealRef.current, i === 0 ? 'ACCEPT' : 'REFUSE'
+);
+        setMission(hudAfter('talk_to_kid'));
     setChatStep(KID_REPLY_AT + i);
   };
 
@@ -614,38 +754,39 @@ const missionBLocked = () => refs.missionRef.current !== 'won';
       setChatStep(FIGHT_B_AT);
       return;
     }
-    refs.missionBRef.current = 'failed';
-    setMission(
-      refs.missionCRef.current !== 'won'
-        ? 'missionC'
-        : (!itemsref.current.includes(MAP_KEY) ? 'missionFinal' : 'breakBars')
-    );
+    refs.missionBRef.current = missionSend(MISSION_B_RULES, refs.missionBRef.current, 'FAIL');
+    setMission(hudAfter('missionB'));
     setChatStep(-1);
   };
 
 const pickMissionC = (i) => {
-  pendingVoice.current = 'mission_C_option_' + (i + 1);
-  const wood = itemKey('wood');
-  let answer = 2;
+  /* Gustave's picked line first, then unknown C's answer */
+  const reply = (a) => {
+    refs.pendingVoice.current = ['mission_C_option_' + (i + 1), a.clip];
+    setChatStep(MISSION_C_REPLY_AT + a.at);
+  };
 
   if (i < 2) {
-    if (!items.includes(wood)) {
-      setChatStep(MISSION_C_REPLY_AT);
+    if (!canPay('missionC')) {
+      reply(C_ANSWER.empty);
       return;
     }
-    setItems((p) => {
-      const k = p.indexOf(wood);
-      return k < 0 ? p : [...p.slice(0, k), ...p.slice(k + 1), itemKey('razor')];
-    });
-    answer = 1;
-    refs.missionCRef.current = 'won';
+    settleMission('missionC');
+    const e = Math.max(0, refs.energyref.current - MISSION_C_ENERGY);
+    refs.energyref.current = e;
+    setEnergy(e);
+   refs.missionCRef.current = missionSend(
+  MISSION_C_RULES, refs.missionCRef.current, 'WIN'
+);
     lastActionsRef.current.push('missionC');
-    setMission(!itemsref.current.includes(MAP_KEY) ? 'missionFinal' : 'breakBars');
+    setMission(hudAfter('missionC'));
+    reply(i === 0 ? C_ANSWER.lower : C_ANSWER.nice);
   } else {
-    refs.missionCRef.current = 'lost';
+    refs.missionCRef.current = missionSend(
+  MISSION_C_RULES, refs.missionCRef.current, 'LOSE'
+);
+    reply(C_ANSWER.later);
   }
-
-  setChatStep(MISSION_C_REPLY_AT + answer);
 };
 
   /* final mission: has all the items -> [pay, force], otherwise -> [force, leave] */
@@ -657,24 +798,17 @@ const pickMissionC = (i) => {
 
   const pickFinal = (i) => {
     const choice = finalChoices()[i]?.id;
-    pendingVoice.current = choice === 'force' ? 'final_mission_4' : choice === 'leave' ? 'final_mission_5' : null;
+    refs.pendingVoice.current = choice === 'force' ? 'final_mission_4' : choice === 'leave' ? 'final_mission_5' : null;
     if (choice === 'force') {
       setChatStep(FIGHT_C_AT);
       return;
     }
     if (choice === 'pay') {
-      setItems((p) => {
-        const next = [...p];
-        FINAL_COST.forEach(({ id, qty }) => {
-          for (let n = 0; n < qty; n++) {
-            const k = next.indexOf(itemKey(id));
-            if (k >= 0) next.splice(k, 1);
-          }
-        });
-        return [...next, MAP_KEY];
-      });
-      refs.missionFinalRef.current = 'won';
-      setMission('breakBars');
+      settleMission('missionFinal');
+      refs.missionFinalRef.current = missionSend(
+  MISSION_FINAL_RULES, refs.missionFinalRef.current, 'WIN'
+);
+      setMission(hudAfter('missionFinal'));
       setChatStep(-1);
       return;
     }
@@ -686,7 +820,7 @@ const pickMissionC = (i) => {
     itemsref,
     setItems,
     pauseRef,
-    timerRef,
+    refs.timerRef,
     setPause,
     setinterialtimer,
     talk,
@@ -740,7 +874,7 @@ const pickMissionC = (i) => {
       <MainComponents
        refs = {refs}
       />
-
+      <MissionMarker getState={getMapState} />
       {/* Cinematic Vignette */}
             <div
         className="game-vignette"
@@ -764,7 +898,7 @@ const pickMissionC = (i) => {
       <Aim />
 
       {/* In-game contextual interaction prompt */}
-      {interactPrompt && chatStep < 0 && !pause && !intro && !npcList && !mapOpen && (
+      {interactPrompt && chatStep < 0 && !pause && !intro && !npcList && !mapOpen && !sawOpen && !stashOpen && !won && (
         <div className="interact-prompt">{interactPrompt}</div>
       )}
 
@@ -805,13 +939,23 @@ const pickMissionC = (i) => {
           <div key={index} className="inv-slot">
             <img id={`box-${index}`} src={url} alt="" />
             {index < 9 && <span className="inv-slot-key">{index + 1}</span>}
-            {url === MAP_KEY && <span className="inv-slot-use">[{index + 1}] USE</span>}
+            {url === MAP_KEY && <span className="inv-slot-use">[1] USE</span>}
           </div>
         ))}
       </div>
 
       {/* Map viewer (opened with "use" on the map item) */}
       {mapOpen && <MapView onClose={closeMap} />}
+
+      {sawOpen && <SawGame onFinish={finishSaw} onClose={closeSaw} />}
+
+      {stashOpen && (
+        <StashBox items={items} setItems={setItems} stash={stash} setStash={setStash} onClose={closeStash} />
+      )}
+
+      {won && <WinScreen />}
+
+      {miniMap && !miniMapBlocked && <MissionMap getState={getMapState} />}
 
       {/* Trade List with Dealer */}
       {npcList && (
@@ -857,7 +1001,7 @@ const pickMissionC = (i) => {
 {<EditMode />}
       <MissionHUD
         mission={currentMission}
-        hidden={pause || intro || npcList || mapOpen || fighting}
+        hidden={pause || intro || npcList || mapOpen || sawOpen || stashOpen || won || fighting}
         lightLost={lightLost}
         onDismissLost={dismissLightLost}
       />

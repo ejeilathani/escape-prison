@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { makeAudio } from '@/app/utils/settings';
 
 /*
   MissionHUD
@@ -38,6 +39,13 @@ export default function MissionHUD({
 
   useEffect(() => {
     if (!lightLost) return;
+    const a = makeAudio('/assets/speechaudio/alertsoundeffect_trimmed.mp3');
+    a.play().catch(() => {});
+    return () => a.pause();
+  }, [lightLost]);
+
+  useEffect(() => {
+    if (!lightLost) return;
     const shownAt = performance.now();
     const dismiss = () => {
       if (performance.now() - shownAt < 350) return;
@@ -56,7 +64,6 @@ export default function MissionHUD({
       window.removeEventListener('pointerdown', dismiss);
     };
   }, [lightLost]);
-
   const hasText = !!mission?.text?.trim();
 
   return (

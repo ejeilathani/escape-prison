@@ -1,12 +1,3 @@
- 
-
-
-
-
-
-
-
-
 /*------------------------------------------------------------------
   ITEMS - img = the SAME string you push into the user items list (`items`).
   Empty for now: until you fill it, an item is stored as 'item:<id>'.
@@ -14,6 +5,7 @@
 export const ITEMS = {
   razor: { id: 'razor', name: 'Razor Blades', img: '/assets/tools/razerblades.png' },
   wood: { id: 'wood', name: 'Smooth Wood', img: '/assets/tools/smoothwood.jpg' },
+  scrap: { id: 'scrap', name: 'Scrap Wood', img: '/assets/tools/woodscraps.jpg' },
   tobacco: { id: 'tobacco', name: 'Tobacco Pack', img: '/assets/tools/marlboro.png' },
   shiv: { id: 'shiv', name: 'Homemade Shiv', img: '/assets/tools/shiv.png' },
   toothpaste: { id: 'toothpaste', name: 'Toothpaste', img: '/assets/tools/toothpaste.png' },

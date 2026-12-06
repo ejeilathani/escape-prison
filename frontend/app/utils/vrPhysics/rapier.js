@@ -214,6 +214,18 @@ export const createPhysics = (THREE, R, { radius = 0.25, height = 1.7, stepUp = 
     return y - (hit.timeOfImpact ?? hit.toi);
   };
 
+  /* distance to the first wall / solid along ONE horizontal ray (x/z plane) from (x, y, z) in direction (dx, dz), or Infinity if nothing within `far` */
+  const wallRay = new R.Ray({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 });
+  const wallDist = (x, y, z, dx, dz, far) => {
+    wallRay.origin.x = x;
+    wallRay.origin.y = y;
+    wallRay.origin.z = z;
+    wallRay.dir.x = dx;
+    wallRay.dir.z = dz;
+    const hit = world.castRay(wallRay, far, false, undefined, undefined, collider);
+    return hit ? (hit.timeOfImpact ?? hit.toi) : Infinity;
+  };
+
   /*  update - call ONCE per frame before any query:
       turns colliders on / off when their object was shown / hidden, then refreshes the broad-phase
       only if something changed (the world has no moving bodies, so step() is almost free)           */
@@ -236,5 +248,5 @@ export const createPhysics = (THREE, R, { radius = 0.25, height = 1.7, stepUp = 
     world.free();
   };
 
-    return { world, addStatic, addBox, update, fall, move, groundY, dispose };
+    return { world, addStatic, addBox, update, fall, move, groundY, wallDist, dispose };
 };

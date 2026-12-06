@@ -34,7 +34,7 @@
   ],
 
   "night2":[
-    "cell mate : yeah , go check dealer for something to break bars.",
+    "cell mate :go check dealer for something to break bars.",
     "Gustave: alright.",
     "cell mate : You must find some way to speed-run your escape. You can't just play nice, you won't make it in time.",
     "Gustave : What do you want me to do? Beat the other fellas for things?",
@@ -87,6 +87,12 @@
   "Dealer : its map for leaving prison.",
   "Gustave : oh i see , thanks Dealer"
  ],
+
+"night4" : [
+  "Gustave : hey , i get all tools need i dont think break the bars is enough i think there some weak spot or something?",
+  "cell mate : yeah i know a guy , but better to talk with dealer yourself because he would think i dont keep his secrets",
+  "Gustave : okey"
+],
 
 "mission C" : [
   "unknown C: hey friend i hear you sell some smoothwoods?",

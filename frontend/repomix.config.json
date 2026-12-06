@@ -1,0 +1,19 @@
+{
+  "output": {
+    "filePath": "summary.md",
+    "style": "markdown",
+    "removeComments": false,
+    "showLineNumbers": false
+  },
+  "ignore": {
+    "useGitignore": true,
+    "useDefaultPatterns": true,
+    "customPatterns": [
+      "**/.next/**",
+      "**/target/**",
+      "**/out/**",
+      "summary.md",
+      "summary.zip"
+    ]
+  }
+}

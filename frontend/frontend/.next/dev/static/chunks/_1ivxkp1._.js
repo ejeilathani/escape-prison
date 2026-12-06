@@ -3650,10 +3650,16 @@ var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$multi$2d$use
 var __TURBOPACK__imported__module__$5b$project$5d2f$app$2f$Components$2f$editmode$2f$page$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/app/Components/editmode/page.jsx [app-client] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$app$2f$Components$2f$missionhud$2f$page$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/app/Components/missionhud/page.jsx [app-client] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$app$2f$utils$2f$settings$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/app/utils/settings.js [app-client] (ecmascript)");
+(()=>{
+    const e = new Error("Cannot find module '../Components/missionmap/page.jsx'");
+    e.code = 'MODULE_NOT_FOUND';
+    throw e;
+})();
 var __TURBOPACK__imported__module__$5b$project$5d2f$app$2f$utils$2f$dayConversations$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/app/utils/dayConversations.js [app-client] (ecmascript)");
 ;
 var _s = __turbopack_context__.k.signature();
 'use client';
+;
 ;
 ;
 ;
@@ -4135,6 +4141,37 @@ function VRScence() {
     }["VRScence.useEffect"], []);
     const [energy, setEnergy] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(100);
     const fighting = chatStep === FIGHT_AT || chatStep === FIGHT_B_AT || chatStep === FIGHT_C_AT;
+    /* ---- M: small mission map ---- */ const [miniMap, setMiniMap] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(false);
+    const miniMapBlocked = pause || intro || npcList || mapOpen || fighting || chatStep >= 0;
+    const miniMapBlockedRef = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRef"])(false);
+    miniMapBlockedRef.current = miniMapBlocked;
+    (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useEffect"])({
+        "VRScence.useEffect": ()=>{
+            const onKey = {
+                "VRScence.useEffect.onKey": (e)=>{
+                    if (e.code !== 'KeyM' || e.repeat || miniMapBlockedRef.current) return;
+                    const t = e.target;
+                    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+                    setMiniMap({
+                        "VRScence.useEffect.onKey": (v)=>!v
+                    }["VRScence.useEffect.onKey"]);
+                }
+            }["VRScence.useEffect.onKey"];
+            window.addEventListener('keydown', onKey);
+            return ({
+                "VRScence.useEffect": ()=>window.removeEventListener('keydown', onKey)
+            })["VRScence.useEffect"];
+        }
+    }["VRScence.useEffect"], []);
+    const getMapState = ()=>{
+        const p = refs.walkref.current?.object3D;
+        return {
+            key: refs.activeMissionKeyRef.current,
+            x: p?.position.x,
+            z: p?.position.z,
+            yaw: p?.rotation.y ?? 0
+        };
+    };
     /* ---- mission HUD state ---- */ const [currentMission, setCurrentMission] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(null);
     const currentMissionRef = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRef"])(null);
     const setMission = (key)=>{
@@ -4540,7 +4577,7 @@ function VRScence() {
                 refs: refs
             }, void 0, false, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 740,
+                lineNumber: 768,
                 columnNumber: 7
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -4551,7 +4588,7 @@ function VRScence() {
                 }
             }, void 0, false, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 745,
+                lineNumber: 773,
                 columnNumber: 13
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -4566,12 +4603,12 @@ function VRScence() {
                 }
             }, void 0, false, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 751,
+                lineNumber: 779,
                 columnNumber: 7
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$app$2f$Components$2f$aim$2f$page$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {}, void 0, false, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 764,
+                lineNumber: 792,
                 columnNumber: 7
             }, this),
             interactPrompt && chatStep < 0 && !pause && !intro && !npcList && !mapOpen && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -4579,7 +4616,7 @@ function VRScence() {
                 children: interactPrompt
             }, void 0, false, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 768,
+                lineNumber: 796,
                 columnNumber: 9
             }, this),
             chatStep >= 0 && (chatStep === CHOICE_AT ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$app$2f$Components$2f$chatchoice$2f$page$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
@@ -4588,7 +4625,7 @@ function VRScence() {
                 onPick: pick
             }, "dealer", false, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 774,
+                lineNumber: 802,
                 columnNumber: 11
             }, this) : chatStep === KID_CHOICE_AT ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$app$2f$Components$2f$chatchoice$2f$page$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
                 prompt: SENTENCES[KID_CHOICE_AT - 1],
@@ -4596,7 +4633,7 @@ function VRScence() {
                 onPick: pickKid
             }, "kid", false, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 776,
+                lineNumber: 804,
                 columnNumber: 11
             }, this) : chatStep === GANG_CHOICE_AT ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$app$2f$Components$2f$chatchoice$2f$page$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
                 prompt: SENTENCES[GANG_CHOICE_AT - 1],
@@ -4604,7 +4641,7 @@ function VRScence() {
                 onPick: pickGang
             }, "gang", false, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 778,
+                lineNumber: 806,
                 columnNumber: 11
             }, this) : chatStep === MISSION_C_CHOICE_AT ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$app$2f$Components$2f$chatchoice$2f$page$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
                 prompt: SENTENCES[MISSION_C_CHOICE_AT],
@@ -4612,7 +4649,7 @@ function VRScence() {
                 onPick: pickMissionC
             }, "missionC", false, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 780,
+                lineNumber: 808,
                 columnNumber: 11
             }, this) : chatStep === FINAL_CHOICE_AT ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$app$2f$Components$2f$chatchoice$2f$page$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
                 prompt: SENTENCES[FINAL_CHOICE_AT - 1],
@@ -4620,34 +4657,34 @@ function VRScence() {
                 onPick: pickFinal
             }, "final", false, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 782,
+                lineNumber: 810,
                 columnNumber: 11
             }, this) : chatStep === FIGHT_AT ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$app$2f$Components$2f$fight$2f$page$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
                 enemy: "UNKNOWN A",
                 onEnd: endFight
             }, "fightA", false, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 784,
+                lineNumber: 812,
                 columnNumber: 11
             }, this) : chatStep === FIGHT_B_AT ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$app$2f$Components$2f$fight$2f$page$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
                 enemy: "CORNER GANG",
                 onEnd: endFightB
             }, "fightB", false, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 786,
+                lineNumber: 814,
                 columnNumber: 11
             }, this) : chatStep === FIGHT_C_AT ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$app$2f$Components$2f$fight$2f$page$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
                 enemy: "COOK",
                 onEnd: endFightC
             }, "fightC", false, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 788,
+                lineNumber: 816,
                 columnNumber: 11
             }, this) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$app$2f$Components$2f$chatnpc$2f$page$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
                 sentence: LINES[chatStep]
             }, void 0, false, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 790,
+                lineNumber: 818,
                 columnNumber: 11
             }, this)),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$app$2f$Components$2f$thermometer$2f$page$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
@@ -4657,7 +4694,7 @@ function VRScence() {
                 left: 24
             }, void 0, false, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 795,
+                lineNumber: 823,
                 columnNumber: 7
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$app$2f$Components$2f$thermometer$2f$page$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
@@ -4667,7 +4704,7 @@ function VRScence() {
                 left: 66
             }, void 0, false, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 796,
+                lineNumber: 824,
                 columnNumber: 7
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$app$2f$hooks$2f$timer$2f$page$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
@@ -4675,7 +4712,7 @@ function VRScence() {
                 phase: phase
             }, void 0, false, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 799,
+                lineNumber: 827,
                 columnNumber: 7
             }, this),
             !intro && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$app$2f$Components$2f$energy$2f$page$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
@@ -4683,7 +4720,7 @@ function VRScence() {
                 canSkip: phase === 'day' && energy <= 0
             }, void 0, false, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 800,
+                lineNumber: 828,
                 columnNumber: 18
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -4698,7 +4735,7 @@ function VRScence() {
                                 alt: ""
                             }, void 0, false, {
                                 fileName: "[project]/app/Play/page.jsx",
-                                lineNumber: 806,
+                                lineNumber: 834,
                                 columnNumber: 13
                             }, this),
                             index < 9 && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -4706,7 +4743,7 @@ function VRScence() {
                                 children: index + 1
                             }, void 0, false, {
                                 fileName: "[project]/app/Play/page.jsx",
-                                lineNumber: 807,
+                                lineNumber: 835,
                                 columnNumber: 27
                             }, this),
                             url === MAP_KEY && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -4718,26 +4755,33 @@ function VRScence() {
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/app/Play/page.jsx",
-                                lineNumber: 808,
+                                lineNumber: 836,
                                 columnNumber: 33
                             }, this)
                         ]
                     }, index, true, {
                         fileName: "[project]/app/Play/page.jsx",
-                        lineNumber: 805,
+                        lineNumber: 833,
                         columnNumber: 11
                     }, this))
             }, void 0, false, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 803,
+                lineNumber: 831,
                 columnNumber: 7
             }, this),
             mapOpen && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$app$2f$Components$2f$mapview$2f$page$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
                 onClose: closeMap
             }, void 0, false, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 814,
+                lineNumber: 842,
                 columnNumber: 19
+            }, this),
+            miniMap && !miniMapBlocked && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(MissionMap, {
+                getState: getMapState
+            }, void 0, false, {
+                fileName: "[project]/app/Play/page.jsx",
+                lineNumber: 844,
+                columnNumber: 38
             }, this),
             npcList && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$app$2f$Components$2f$dealer$2f$page$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
                 dealerId: 1,
@@ -4748,7 +4792,7 @@ function VRScence() {
                 onClose: ()=>refs.saveRef.current?.closeList()
             }, void 0, false, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 818,
+                lineNumber: 848,
                 columnNumber: 9
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$app$2f$Menu$2f$page$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
@@ -4758,7 +4802,7 @@ function VRScence() {
                 onLoad: (slot)=>refs.saveRef.current?.load(slot)
             }, void 0, false, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 829,
+                lineNumber: 859,
                 columnNumber: 7
             }, this),
             intro && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$app$2f$Components$2f$intro$2f$page$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
@@ -4768,7 +4812,7 @@ function VRScence() {
                 }
             }, void 0, false, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 838,
+                lineNumber: 868,
                 columnNumber: 9
             }, this),
             loading && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -4783,7 +4827,7 @@ function VRScence() {
                         children: "PRISON BREAK"
                     }, void 0, false, {
                         fileName: "[project]/app/Play/page.jsx",
-                        lineNumber: 849,
+                        lineNumber: 879,
                         columnNumber: 11
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -4792,12 +4836,12 @@ function VRScence() {
                             className: "loading-bar-fill"
                         }, void 0, false, {
                             fileName: "[project]/app/Play/page.jsx",
-                            lineNumber: 851,
+                            lineNumber: 881,
                             columnNumber: 13
                         }, this)
                     }, void 0, false, {
                         fileName: "[project]/app/Play/page.jsx",
-                        lineNumber: 850,
+                        lineNumber: 880,
                         columnNumber: 11
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -4805,18 +4849,18 @@ function VRScence() {
                         children: "PREPARING ESCAPE..."
                     }, void 0, false, {
                         fileName: "[project]/app/Play/page.jsx",
-                        lineNumber: 853,
+                        lineNumber: 883,
                         columnNumber: 11
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 848,
+                lineNumber: 878,
                 columnNumber: 9
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$app$2f$Components$2f$editmode$2f$page$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {}, void 0, false, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 857,
+                lineNumber: 887,
                 columnNumber: 2
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$app$2f$Components$2f$missionhud$2f$page$2e$jsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
@@ -4826,17 +4870,17 @@ function VRScence() {
                 onDismissLost: dismissLightLost
             }, void 0, false, {
                 fileName: "[project]/app/Play/page.jsx",
-                lineNumber: 858,
+                lineNumber: 888,
                 columnNumber: 7
             }, this)
         ]
     }, void 0, true, {
         fileName: "[project]/app/Play/page.jsx",
-        lineNumber: 739,
+        lineNumber: 767,
         columnNumber: 5
     }, this);
 }
-_s(VRScence, "97x3w9nhbsU7KtJdHq65/qjsNIA=", false, function() {
+_s(VRScence, "Y6gwVWmyZdBiUaesCjwPg5s9eaU=", false, function() {
     return [
         __TURBOPACK__imported__module__$5b$project$5d2f$app$2f$hooks$2f$useVRGameLoop$2f$page$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useVRGameLoop"]
     ];

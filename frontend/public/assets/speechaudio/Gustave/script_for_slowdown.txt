@@ -1,4 +1,0 @@
-$file = "C:\Users\kode2\OneDrive\Desktop\antigravity-vr\frontend\public\assets\speechaudio\Gustave\intro.mp3"
-$out  = [System.IO.Path]::ChangeExtension($file, $null) + "_slow10.mp3"
-
-ffmpeg -y -i $file -filter:a "atempo=0.9" -c:a libmp3lame -q:a 2 $out
