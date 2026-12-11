@@ -35,6 +35,9 @@
     ],
     "android": {
       "debugApplicationIdSuffix": ".debug"
-    }
+    },
+  "windows": {
+  "webviewInstallMode": { "type": "offlineInstaller" }
+}
   }
 }

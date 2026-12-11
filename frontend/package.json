@@ -22,6 +22,7 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "table-fsm": "^0.2.0",
+    "three": "0.183.2",
     "three-mesh-bvh": "^0.9.16"
   },
   "devDependencies": {

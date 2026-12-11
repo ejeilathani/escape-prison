@@ -1,12 +1,12 @@
 'use client'
 import { useState } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { latestSlot, listSlots } from '@/app/utils/saveStore';
+import { latestSlot, listSlots } from '@/app/_utils/saveStore';
 
 const fmt = (t) => (t ? new Date(t).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : '');
 
 export default function Main() {
-  const menulist = ["Play", "Continue", "Load", "Options", "Quit"];
+  const menulist = ["Play", "One Room", "Continue", "Load", "Options" , "Quit"];
   const [slots, setSlots] = useState(null); // null = main menu, array = load list
 
   if (slots) {
@@ -56,6 +56,8 @@ export default function Main() {
                 setSlots(await listSlots());
               } else if (text === "Play") {
                 window.location.href = '/Play/';
+              } else if (text === "One Room") {
+                window.location.href = '/oneRoompage/';
               }
                else if (text === "Options") {
                 window.location.href = '/Options/';

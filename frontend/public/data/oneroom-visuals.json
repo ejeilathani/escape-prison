@@ -1,0 +1,60 @@
+{
+  "materials": {
+    "Cell/Concrete": {
+      "surfaceMap": "/assets/oneroom/Textures/Concrete024/Concrete024_ORM_090.png"
+    },
+    "Cell/Ceiling": {
+      "surfaceMap": "/assets/oneroom/Textures/Concrete024/Concrete024_ORM_080.png"
+    },
+    "Cell/FloorTiles": {
+      "surfaceMap": "/assets/oneroom/Textures/Tiles141/Tiles141_ORM_100.png"
+    },
+    "Cell/CorridorFloor": {
+      "surfaceMap": "/assets/oneroom/Textures/Tiles141/Tiles141_ORM_100.png"
+    },
+    "Cell/CorridorWall": {
+      "surfaceMap": "/assets/oneroom/Textures/Concrete024/Concrete024_ORM_080.png"
+    },
+    "Cell/Wood": {
+      "surfaceMap": "/assets/oneroom/Textures/Wood049/Wood049_ORM_090.png"
+    },
+    "Cell/Fabric": {
+      "surfaceMap": "/assets/oneroom/Textures/Fabric030/Fabric030_ORM_100.png"
+    },
+    "Cell/FabricLight": {
+      "surfaceMap": "/assets/oneroom/Textures/Fabric030/Fabric030_ORM_100.png"
+    },
+    "Cell/FabricDark": {
+      "surfaceMap": "/assets/oneroom/Textures/Fabric030/Fabric030_ORM_100.png"
+    },
+    "Guard/Wall": {
+      "surfaceMap": "/assets/oneroom/Textures/Concrete024/Concrete024_ORM_080.png"
+    },
+    "Guard/Floor": {
+      "surfaceMap": "/assets/oneroom/Textures/Tiles141/Tiles141_ORM_100.png"
+    },
+    "Guard/ChairFabric": {
+      "surfaceMap": "/assets/oneroom/Textures/Fabric030/Fabric030_ORM_100.png"
+    },
+    "Roof/Floor": {
+      "surfaceMap": "/assets/oneroom/Textures/Concrete024/Concrete024_ORM_060.png"
+    },
+    "Roof/Parapet": {
+      "surfaceMap": "/assets/oneroom/Textures/Concrete024/Concrete024_ORM_080.png"
+    },
+    "Roof/Facade": {
+      "surfaceMap": "/assets/oneroom/Textures/Concrete024/Concrete024_ORM_080.png"
+    },
+    "Roof/Ground": {
+      "surfaceMap": "/assets/oneroom/Textures/Concrete024/Concrete024_ORM_050.png"
+    },
+    "Roof/Steps": {
+      "surfaceMap": "/assets/oneroom/Textures/Concrete024/Concrete024_ORM_080.png"
+    }
+  },
+  "probes": {
+    "Cell": "/assets/oneroom/Reflections/Cell.png",
+    "GuardStation": "/assets/oneroom/Reflections/GuardStation.png",
+    "Roof": "/assets/oneroom/Reflections/Roof.png"
+  }
+}
