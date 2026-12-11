@@ -1,0 +1,203 @@
+name: Prison Breakout - Mobile
+'on':
+  push:
+    branches: [version-mobile]
+permissions:
+  contents: read
+concurrency:
+  group: release-Mobile-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  CARGO_TERM_COLOR: always
+jobs:
+  android:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Locate Tauri game
+        id: game
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const files = execFileSync('git', ['ls-files','-z'], {encoding:'utf8',maxBuffer:32000000}).split('\0');
+          const suffix='src-tauri/tauri.conf.json';
+          const dirs=files.filter(p=>p===suffix||p.endsWith('/'+suffix))
+            .map(p=>p.slice(0,-suffix.length)).filter(p=>files.includes(p+'package.json'));
+          if(dirs.length!==1) throw Error('Expected one Tauri project. Found: '+JSON.stringify(dirs));
+          const dir=dirs[0].slice(0,-1)||'.';
+          if(/[\r\n]/.test(dir)) throw Error('Invalid directory');
+          console.log('Game directory:',dir);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT,'dir='+dir+'\n');
+          NODE
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.14'
+      - name: Check game files and move unused candidates outside checkout
+        shell: bash
+        working-directory: ${{ steps.game.outputs.dir }}
+        run: |
+          if [[ -f scripts/game-audit.mjs ]]; then node scripts/game-audit.mjs --ci; fi
+      - name: Install frontend dependencies
+        shell: bash
+        working-directory: ${{ steps.game.outputs.dir }}
+        run: |
+          if [[ -f bun.lock || -f bun.lockb ]]; then bun install --frozen-lockfile; else bun install; fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android NDK and SDK
+        working-directory: ${{ steps.game.outputs.dir }}
+        run: |
+          sdkmanager 'ndk;27.2.12479018' 'platforms;android-35' 'build-tools;35.0.0'
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+      - name: Prepare Android wrapper
+        working-directory: ${{ steps.game.outputs.dir }}
+        run: |
+          if [[ ! -f src-tauri/gen/android/gradlew ]]; then bun run tauri android init --ci; fi
+          chmod +x src-tauri/gen/android/gradlew
+      - name: Choose signing mode
+        env:
+          HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        working-directory: ${{ steps.game.outputs.dir }}
+        run: |
+          if [[ "$HAS_KEY" == true ]]; then echo "SIGNED=true" >> "$GITHUB_ENV"
+          else echo "SIGNED=false" >> "$GITHUB_ENV"; fi
+      - name: Compile Android
+        working-directory: ${{ steps.game.outputs.dir }}
+        run: |
+          mkdir -p dist-mobile
+          if [[ "$SIGNED" == true ]]; then
+            bun run tauri android build --ci --apk --aab
+          else
+            bun run tauri android build --ci --debug --apk
+            apk=$(find src-tauri/gen/android/app/build/outputs/apk -iname '*debug*.apk' -print -quit)
+            cp "$apk" dist-mobile/PrisonBreakout-debug.apk
+          fi
+      - name: Sign release APK and AAB
+        if: env.SIGNED == 'true'
+        env:
+          KEY_DATA: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        working-directory: ${{ steps.game.outputs.dir }}
+        run: |
+          set -euo pipefail
+          : "${STORE_PASS:?}" "${KEY_PASS:?}" "${ALIAS:?}"
+          key="$RUNNER_TEMP/upload.jks"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEY_DATA" | base64 --decode > "$key"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          out=src-tauri/gen/android/app/build/outputs
+          apk=$(find "$out/apk" -iname '*release*.apk' -print -quit)
+          aab=$(find "$out/bundle" -iname '*release*.aab' -print -quit)
+          "$tools/zipalign" -f -P 16 4 "$apk" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$key" --ks-key-alias "$ALIAS" --ks-pass env:STORE_PASS --key-pass env:KEY_PASS --out dist-mobile/PrisonBreakout.apk "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" verify dist-mobile/PrisonBreakout.apk
+          jarsigner -keystore "$key" -storepass:env STORE_PASS -keypass:env KEY_PASS -signedjar dist-mobile/PrisonBreakout.aab "$aab" "$ALIAS"
+          jarsigner -verify dist-mobile/PrisonBreakout.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mobile-Android
+          if-no-files-found: error
+          compression-level: 0
+          path: ${{ steps.game.outputs.dir }}/dist-mobile/*
+  ios:
+    runs-on: macos-latest
+    env:
+      APPLE_DEVELOPMENT_TEAM: ${{ secrets.APPLE_DEVELOPMENT_TEAM }}
+    steps:
+      - name: Check iOS signing setup
+        id: signing
+        env:
+          READY: ${{ secrets.IOS_CERTIFICATE != '' && secrets.IOS_CERTIFICATE_PASSWORD != '' && secrets.IOS_MOBILE_PROVISION != '' }}
+        run: |
+          if [[ -z "$APPLE_DEVELOPMENT_TEAM" || "$READY" != true ]]; then
+            echo "::warning::iOS skipped. Configure Apple signing secrets."
+            echo "iOS skipped. Missing Apple signing secrets." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.signing.outputs.ready == 'true'
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        if: steps.signing.outputs.ready == 'true'
+        with:
+          node-version: '22'
+      - name: Locate Tauri game
+        id: game
+        if: steps.signing.outputs.ready == 'true'
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const files = execFileSync('git', ['ls-files','-z'], {encoding:'utf8',maxBuffer:32000000}).split('\0');
+          const suffix='src-tauri/tauri.conf.json';
+          const dirs=files.filter(p=>p===suffix||p.endsWith('/'+suffix))
+            .map(p=>p.slice(0,-suffix.length)).filter(p=>files.includes(p+'package.json'));
+          if(dirs.length!==1) throw Error('Expected one Tauri project. Found: '+JSON.stringify(dirs));
+          const dir=dirs[0].slice(0,-1)||'.';
+          if(/[\r\n]/.test(dir)) throw Error('Invalid directory');
+          console.log('Game directory:',dir);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT,'dir='+dir+'\n');
+          NODE
+      - uses: oven-sh/setup-bun@v2
+        if: steps.signing.outputs.ready == 'true'
+        with:
+          bun-version: '1.3.14'
+      - name: Check game files and move unused candidates outside checkout
+        if: steps.signing.outputs.ready == 'true'
+        shell: bash
+        working-directory: ${{ steps.game.outputs.dir }}
+        run: |
+          if [[ -f scripts/game-audit.mjs ]]; then node scripts/game-audit.mjs --ci; fi
+      - name: Install frontend dependencies
+        if: steps.signing.outputs.ready == 'true'
+        shell: bash
+        working-directory: ${{ steps.game.outputs.dir }}
+        run: |
+          if [[ -f bun.lock || -f bun.lockb ]]; then bun install --frozen-lockfile; else bun install; fi
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.signing.outputs.ready == 'true'
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
+      - name: Prepare iOS wrapper
+        if: steps.signing.outputs.ready == 'true'
+        working-directory: ${{ steps.game.outputs.dir }}
+        run: |
+          command -v xcodegen || brew install xcodegen
+          command -v pod || brew install cocoapods
+          if ! compgen -G 'src-tauri/gen/apple/*.xcodeproj' >/dev/null; then bun run tauri ios init --ci; fi
+      - name: Build signed IPA
+        if: steps.signing.outputs.ready == 'true'
+        env:
+          IOS_CERTIFICATE: ${{ secrets.IOS_CERTIFICATE }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_MOBILE_PROVISION: ${{ secrets.IOS_MOBILE_PROVISION }}
+        working-directory: ${{ steps.game.outputs.dir }}
+        run: bun run tauri ios build --ci --target aarch64 --export-method app-store-connect --build-number "$GITHUB_RUN_NUMBER"
+      - uses: actions/upload-artifact@v4
+        if: steps.signing.outputs.ready == 'true'
+        with:
+          name: Mobile-iOS
+          if-no-files-found: error
+          compression-level: 0
+          path: ${{ steps.game.outputs.dir }}/src-tauri/gen/apple/**/*.ipa
