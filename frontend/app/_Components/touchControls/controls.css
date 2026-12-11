@@ -1,0 +1,132 @@
+.touch-controls {
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  --touch-edge: 12px;
+}
+
+.touch-look {
+  position: absolute;
+  inset: 0 0 0 36%;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.touch-stick {
+  position: absolute;
+  left: max(var(--touch-edge), env(safe-area-inset-left));
+  bottom: max(var(--touch-edge), env(safe-area-inset-bottom));
+  width: clamp(88px, 29vw, 124px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffffff65;
+  border-radius: 50%;
+  background: #111a;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.touch-stick span {
+  width: 36%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #ffffff9c;
+  background: #ff6a00a0;
+  pointer-events: none;
+}
+
+.touch-actions {
+  position: absolute;
+  right: max(var(--touch-edge), env(safe-area-inset-right));
+  bottom: max(var(--touch-edge), env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: repeat(2, minmax(58px, auto));
+  gap: 6px;
+}
+
+.touch-button {
+  background: #121216d9;
+  border: 1px solid #ffffff65;
+  color: #fff;
+  font: 700 12px var(--font-mono, monospace);
+  padding: 0 8px;
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 8px;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.touch-button:active,
+.touch-button[aria-pressed='true'] {
+  border-color: #ff6a00;
+  background: #6a300c;
+}
+
+.touch-pause {
+  position: absolute;
+  top: max(var(--touch-edge), env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 18px;
+}
+
+.touch-game .interact-prompt {
+  bottom: auto;
+  top: 58%;
+  max-width: 75vw;
+  padding: 5px 10px;
+  text-align: center;
+  white-space: normal;
+}
+
+.touch-game #inventory-container {
+  z-index: 20;
+  width: min(85vw, 480px);
+  height: min(60dvh, 450px);
+  overflow: auto;
+}
+
+@media (pointer: coarse) {
+  #main-container, #menu-container {
+    height: 100dvh;
+    overflow-y: auto;
+    padding-block: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-bottom));
+  }
+
+  #main-container .menu-title {
+    font-size: clamp(38px, min(10vw, 14dvh), 74px);
+    margin-bottom: clamp(16px, 5dvh, 38px);
+  }
+
+  #main-container [id^='btn-'], #menu-container [id^='menubtn-'] {
+    max-width: 82vw;
+    min-height: 44px;
+  }
+
+  #menu-container, #main-container {
+    justify-content: safe center;
+  }
+
+  #menu-container::before {
+    font-size: clamp(30px, 9dvh, 56px);
+    margin-bottom: clamp(6px, 4dvh, 36px);
+  }
+}
+
+.touch-inventory-close {
+  grid-column: 1 / -1;
+}
+
+.touch-fight-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.touch-fight-buttons .touch-button {
+  font-size: 22px;
+}

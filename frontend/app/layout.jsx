@@ -1,5 +1,5 @@
-
 import "@/app/globals.css";
+import "@/app/_Components/touchControls/controls.css";
 
 export const viewport = {
   width: 'device-width',

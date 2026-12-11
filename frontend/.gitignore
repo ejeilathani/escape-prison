@@ -1,5 +1,3 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
 # dependencies
 /node_modules
 /.pnp
@@ -20,8 +18,26 @@
 # production
 /build
 
+# tauri (build output + generated files)
+/src-tauri/target/
+/src-tauri/gen/schemas/
+/src-tauri/WixTools/
+
+# installers (upload them to GitHub Releases instead)
+*.exe
+*.msi
+*.dmg
+*.AppImage
+*.deb
+*.rpm
+
+# repomix output (the "pack" script)
+summary.md
+summary.zip
+
 # misc
 .DS_Store
+Thumbs.db
 *.pem
 
 # debug

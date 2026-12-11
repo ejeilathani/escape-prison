@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
-import Aim from '@/app/Components/aim/page.jsx';
-import { DEFAULT_SETTINGS, loadSettings, saveSettings, makeAudio } from '@/app/utils/settings';
+import Aim from '@/app/_Components/aim/page.jsx';
+import { DEFAULT_SETTINGS, loadSettings, saveSettings, makeAudio } from '@/app/_utils/settings';
 
 const AIM_COLORS = ['#ffffff', '#2ecc71', '#e74c3c', '#00e5ff', '#ffe600', '#ff6a00'];
 const CHAT_MODES = [
@@ -84,6 +84,21 @@ export default function Options() {
             {CHAT_MODES.map((m) => (
               <button key={m.value} style={chip(s.chatSkip === m.value)} onClick={() => set({ chatSkip: m.value })}>
                 {m.label}
+              </button>
+            ))}
+          </div>
+        </Row>
+
+        <Row label="Graphics" value="">
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {[
+              ['auto', 'Auto'],
+              ['low', 'Low memory (4 GB PCs)'],
+              ['full', 'Full graphics'],
+            ].map(([value, label]) => (
+              <button key={value} aria-pressed={s.graphics === value}
+                style={chip(s.graphics === value)} onClick={() => set({ graphics: value })}>
+                {label}
               </button>
             ))}
           </div>

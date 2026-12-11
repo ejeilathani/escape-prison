@@ -15,7 +15,8 @@
         "next": "16.3.5",
         "react": "19.2.8",
         "react-dom": "19.2.8",
-        "table-fsm": "^0.1.0",
+        "table-fsm": "^0.2.0",
+        "three": "0.183.2",
         "three-mesh-bvh": "^0.9.16",
       },
       "devDependencies": {
@@ -902,13 +903,13 @@
 
     "supports-preserve-symlinks-flag": ["supports-preserve-symlinks-flag@1.0.0", "", {}, "sha512-ot0WnXS9fgdkgIcePe6RHNk1WA8+muPa6cSjeR3V8K27q9BB1rTE3R1p7Hv0z1ZyAc8s6Vvv8DIyWf681MAt0w=="],
 
-    "table-fsm": ["table-fsm@0.1.0", "", {}, "sha512-LVUDbH6O5iWtIWOCEJibcmgtJoQYnjGA4AkylI85RvRFTvQ7l6GaSksg8k/xo4VpN5VH1qEHJfeRxV6R3NZBXw=="],
+    "table-fsm": ["table-fsm@0.2.0", "", {}, "sha512-iaXptcgJ5opHPVrBdAU5tNQj22iGEE1ZVhrHWxtBtCZpuVPstJCAB7e2H3P6s9jzLEcMpvD69vKZK9l4SKSlyA=="],
 
     "tailwindcss": ["tailwindcss@4.3.3", "", {}, "sha512-gOhV3P7ufE62QDGg1zVaTgCR+EtPv92k2nIhVcVKcLmxT1sUBsQGhnZj175j+MqRt4zLF7ic+sCYjfhxMxj7YQ=="],
 
     "tapable": ["tapable@2.3.3", "", {}, "sha512-uxc/zpqFg6x7C8vOE7lh6Lbda8eEL9zmVm/PLeTPBRhh1xCgdWaQ+J1CUieGpIfm2HdtsUpRv+HshiasBMcc6A=="],
 
-    "three": ["super-three@0.184.0", "", {}, "sha512-9NSv1Ow/k/hevFC/VLeFoejnZSw72iz4e8Nt5LuDiSrkVinh7+r7lfb7Fxsl3aE+2yBP0tPRk1zLqX/aq6EYnQ=="],
+    "three": ["three@0.183.2", "", {}, "sha512-di3BsL2FEQ1PA7Hcvn4fyJOlxRRgFYBpMTcyOgkwJIaDOdJMebEFPA+t98EvjuljDx4hNulAGwF6KIjtwI5jgQ=="],
 
     "three-bmfont-text": ["three-bmfont-text@github:dmarcos/three-bmfont-text#c3eec23", { "dependencies": { "as-number": "^1.0.0", "quad-indices": "^2.0.1", "word-wrapper": "^1.0.7", "xtend": "^4.0.0" } }, "dmarcos-three-bmfont-text-c3eec23", "sha512-LwLUjYQee9OT+Y5XpXrtUCGzpFGe0oF7FncaXuw8pDNcv+l9y/1lnh4H5Q1UWyqxEHKLGUZzyGg7PsiUuuWTPg=="],
 
@@ -1013,6 +1014,8 @@
     "@typescript-eslint/typescript-estree/semver": ["semver@7.8.5", "", { "bin": { "semver": "bin/semver.js" } }, "sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA=="],
 
     "@typescript-eslint/visitor-keys/eslint-visitor-keys": ["eslint-visitor-keys@5.0.1", "", {}, "sha512-tD40eHxA35h0PEIZNeIjkHoDR4YjjJp34biM0mDvplBe//mB+IHCqHDGV7pxF+7MklTvighcCPPZC7ynWyjdTA=="],
+
+    "aframe/three": ["super-three@0.184.0", "", {}, "sha512-9NSv1Ow/k/hevFC/VLeFoejnZSw72iz4e8Nt5LuDiSrkVinh7+r7lfb7Fxsl3aE+2yBP0tPRk1zLqX/aq6EYnQ=="],
 
     "aframe-extras/three": ["three@0.164.1", "", {}, "sha512-iC/hUBbl1vzFny7f5GtqzVXYjMJKaTPxiCxXfrvVdBi1Sf+jhd1CAkitiFwC7mIBFCo3MrDLJG97yisoaWig0w=="],
 

@@ -1,33 +1,34 @@
 'use client'
 import { useEffect, useRef, useState } from "react";
-import Menu from '@/app/Menu/page.jsx';
-import Aim from "../Components/aim/page.jsx";
-import MainComponents from "@/app/Components/page.jsx";
-import { useVRGameLoop } from "@/app/hooks/useVRGameLoop/page.js";
-import Timer from "@/app/hooks/timer/page.jsx";
-import Thermometer from "@/app/Components/thermometer/page.jsx";
-import NpcChat from "../Components/chatnpc/page.jsx";
-import Dealer from "../Components/dealer/page.jsx";
-import { getDealer, initialStock, itemKey, countOf } from "@/app/utils/dealer/page";
-import Intro from "../Components/intro/page.jsx";
-import NpcChoice from "../Components/chatchoice/page.jsx";
-import Fight from "../Components/fight/page.jsx";
-import MapView from "../Components/mapview/page.jsx";
-import SawGame from "../Components/sawgame/page.jsx";
-import StashBox from "../Components/stashbox/page.jsx";
-import WinScreen from "../Components/winscreen/page.jsx";
+import Menu from '@/app/_Menu/page.jsx';
+import Aim from "../_Components/aim/page.jsx";
+import TouchControls, { useTouchInput } from '@/app/_Components/touchControls/page';
+import MainComponents from "@/app/_Components/page.jsx";
+import { useVRGameLoop } from "@/app/_hooks/useVRGameLoop/page.js";
+import Timer from "@/app/_hooks/timer/page.jsx";
+import Thermometer from "@/app/_Components/thermometer/page.jsx";
+import NpcChat from "../_Components/chatnpc/page.jsx";
+import Dealer from "../_Components/dealer/page.jsx";
+import { getDealer, initialStock, itemKey, countOf } from "@/app/_utils/dealer/page";
+import Intro from "../_Components/intro/page.jsx";
+import NpcChoice from "../_Components/chatchoice/page.jsx";
+import Fight from "../_Components/fight/page.jsx";
+import MapView from "../_Components/mapview/page.jsx";
+import SawGame from "../_Components/sawgame/page.jsx";
+import StashBox from "../_Components/stashbox/page.jsx";
+import WinScreen from "../_Components/winscreen/page.jsx";
 import DIALOGUES from "@/public/data/dialogues.json";
 import POLICE_JSON from "@/public/data/policestatments.json";
-import Energy from "../Components/energy/page.jsx";
+import Energy from "../_Components/energy/page.jsx";
 import { Multiuserefnull , Multiuserrefboolean} from "multi-useref";
-import EditMode from "../Components/editmode/page.jsx";
-import MissionHUD from "../Components/missionhud/page.jsx";
-import { makeAudio } from "@/app/utils/settings";
-import MissionMap from "../Components/missionmap/page.jsx";
-import { MISSION_CONFIG, talkOpen, nightKeys } from "@/app/utils/dayConversations";
-import { missionCan, missionSend, MISSION_A_RULES, MISSION_B_RULES, MISSION_C_RULES, MISSION_FINAL_RULES, DEAL_RULES } from "@/app/utils/stateMachine";
-import MissionMarker from "../Components/missionmarker/page.jsx";
-import { stepOf } from "@/app/utils/missionLocations.js";
+import EditMode from "../_Components/editmode/page.jsx";
+import MissionHUD from "../_Components/missionhud/page.jsx";
+import { makeAudio, graphicsMode } from "@/app/_utils/settings";
+import MissionMap from "../_Components/missionmap/page.jsx";
+import { MISSION_CONFIG, talkOpen, nightKeys } from "@/app/_utils/dayConversations";
+import { missionCan, missionSend, MISSION_A_RULES, MISSION_B_RULES, MISSION_C_RULES, MISSION_FINAL_RULES, DEAL_RULES } from "@/app/_utils/stateMachine";
+import MissionMarker from "../_Components/missionmarker/page.jsx";
+import { stepOf } from "@/app/_utils/missionLocations.js";
 
 const { night1: NIGHT1, morning1: MORNING1, night2: NIGHT2 } = DIALOGUES;
 const INTRO = [DIALOGUES.intro.join(' ')]; // the whole intro as one block
@@ -244,7 +245,7 @@ const ENV = {
 };
 
 /* -------------------------------------------------------------------------
-   MISSIONS - built from MISSION_CONFIG (app/utils/dayConversations.js).
+   MISSIONS - built from MISSION_CONFIG (app/_utils/dayConversations.js).
    Label / text / cost / give / next of every mission are edited there, in one place.
    Keys are switched by setMission(key): from this page (deals / fights) and from
    useVRGameLoop (morning1 at day start, breakRock after the escape, escape after
@@ -256,13 +257,16 @@ const MISSIONS = Object.fromEntries(
 );
 
 export default function VRScence() {
+const [touch, touchInput] = useTouchInput();
+const [touchInventory, setTouchInventory] = useState(false);
 const refs = Multiuserefnull({ NPC1pressE: false, energyref: 100 });
 refs.onBarBroken = (bar) => {
   lastActionsRef.current.push(bar);
 };
 
   const lastActionsRef = useRef([]);
-  const [loading, setLoading] = useState(true);
+  const [mapStatus, setMapStatus] = useState('loading');
+  const [lowMemory, setLowMemory] = useState(null);
   const [intro, setIntro] = useState(true);
   const [pause, setPause] = useState(false);
   const [won, setWon] = useState(false);
@@ -276,14 +280,11 @@ refs.onBarBroken = (bar) => {
 
   useEffect(() => {
     pauseRef.current = pause || intro || lightLost || won;
+    if (pauseRef.current && document.pointerLockElement) document.exitPointerLock?.();
     refs.timerRef.current = interialtimer;
   }, [pause, interialtimer, intro, lightLost, won]);
 
-  // Loading screen fade out once scene initializes
-  useEffect(() => {
-    const timer = setTimeout(() => setLoading(false), 1400);
-    return () => clearTimeout(timer);
-  }, []);
+  useEffect(() => { setLowMemory(graphicsMode() === 'low'); }, []);
 
   const [items, setItems] = useState([]);
   const itemsref = useRef([]);
@@ -347,32 +348,17 @@ refs.onBarBroken = (bar) => {
   const activateItem = (key) => {
     if (refs.NPC1pressE.current) return;
     if (key === MAP_KEY) {
+      setTouchInventory(false);
       setMapOpen(true);
       if (document.pointerLockElement) document.exitPointerLock();
     }
   };
 
-  const closeMap = () => {
-    setMapOpen(false);
-    const canvas = document.querySelector('a-scene canvas');
-    if (canvas && document.pointerLockElement !== canvas) {
-      const r = canvas.requestPointerLock();
-      if (r && r.catch) r.catch(() => {});
-    }
-  };
-
-  const relockPointer = () => {
-    const canvas = document.querySelector('a-scene canvas');
-    if (canvas && document.pointerLockElement !== canvas) {
-      const r = canvas.requestPointerLock();
-      if (r && r.catch) r.catch(() => {});
-    }
-  };
+  const closeMap = () => setMapOpen(false);
 
   /* ---------- saw minigame: green = 3 smooth wood, red = 3 scrap wood ---------- */
   const closeSaw = () => {
     setSawOpen(false);
-    relockPointer();
   };
 
   const finishSaw = (result) => {
@@ -385,7 +371,6 @@ refs.onBarBroken = (bar) => {
   /* ---------- stash under the bed ---------- */
   const closeStash = () => {
     setStashOpen(false);
-    relockPointer();
   };
 
   useEffect(() => {
@@ -829,7 +814,8 @@ const pickMissionC = (i) => {
     setInteractPrompt,
     onPoliceAction,
     onLightHitPlayer,
-    setMission
+    setMission,
+    touchInput
   );
 
     useEffect(() => {
@@ -870,9 +856,11 @@ const pickMissionC = (i) => {
   }, [intro]);
 
   return (
-    <div style={{ width: '100vw', height: '100vh', position: 'fixed', top: 0, left: 0, overflow: 'hidden' }}>
+    <div className={touch ? 'touch-game' : undefined} style={{ position: 'fixed', inset: 0, overflow: 'hidden' }}>
       <MainComponents
-       refs = {refs}
+       refs={refs}
+       pauseRef={pauseRef}
+       onMapStatus={setMapStatus}
       />
       <MissionMarker getState={getMapState} />
       {/* Cinematic Vignette */}
@@ -899,7 +887,7 @@ const pickMissionC = (i) => {
 
       {/* In-game contextual interaction prompt */}
       {interactPrompt && chatStep < 0 && !pause && !intro && !npcList && !mapOpen && !sawOpen && !stashOpen && !won && (
-        <div className="interact-prompt">{interactPrompt}</div>
+        <div className="interact-prompt">{touch ? interactPrompt.replace(/\[(?:E|Z)\]\s*/g, '') : interactPrompt}</div>
       )}
 
       {/* NPC Dialogue & Choices */}
@@ -915,11 +903,11 @@ const pickMissionC = (i) => {
         ) : chatStep === FINAL_CHOICE_AT ? (
           <NpcChoice key="final" prompt={SENTENCES[FINAL_CHOICE_AT - 1]} options={finalChoices().map((c) => c.text)} onPick={pickFinal} />
         ) : chatStep === FIGHT_AT ? (
-          <Fight key="fightA" enemy="UNKNOWN A" onEnd={endFight} />
+          <Fight touch={touch} key="fightA" enemy="UNKNOWN A" onEnd={endFight} />
         ) : chatStep === FIGHT_B_AT ? (
-          <Fight key="fightB" enemy="CORNER GANG" onEnd={endFightB} />
+          <Fight touch={touch} key="fightB" enemy="CORNER GANG" onEnd={endFightB} />
         ) : chatStep === FIGHT_C_AT ? (
-          <Fight key="fightC" enemy="COOK" onEnd={endFightC} />
+          <Fight touch={touch} key="fightC" enemy="COOK" onEnd={endFightC} />
         ) : (
           <NpcChat sentence={LINES[chatStep]} />
         )
@@ -934,15 +922,37 @@ const pickMissionC = (i) => {
       {!intro && <Energy energy={energy} canSkip={phase === 'day' && energy <= 0} />}
 
       {/* Inventory Container */}
-      <div id="inventory-container" ref={refs.inventoryref}>
+      <div id="inventory-container" ref={refs.inventoryref}
+        style={touch ? { display: touchInventory ? 'grid' : 'none' } : undefined}>
+        {touch && <button type="button" className="touch-button touch-inventory-close"
+          onClick={() => setTouchInventory(false)}>Close inventory</button>}
         {items.map((url, index) => (
-          <div key={index} className="inv-slot">
-            <img id={`box-${index}`} src={url} alt="" />
-            {index < 9 && <span className="inv-slot-key">{index + 1}</span>}
-            {url === MAP_KEY && <span className="inv-slot-use">[1] USE</span>}
-          </div>
+          touch && url === MAP_KEY ? (
+            <button type="button" key={index} className="inv-slot touch-button" onClick={() => activateItem(url)}>
+              <img id={`box-${index}`} src={url} alt="" />
+              <span className="inv-slot-use">OPEN MAP</span>
+            </button>
+          ) : (
+            <div key={index} className="inv-slot">
+              <img id={`box-${index}`} src={url} alt="" />
+              {!touch && index < 9 && <span className="inv-slot-key">{index + 1}</span>}
+              {!touch && url === MAP_KEY && <span className="inv-slot-use">[1] USE</span>}
+            </div>
+          )
         ))}
       </div>
+
+      {touch && mapStatus === 'ready' && !miniMapBlocked && !lightLost && !touchInventory && (
+        <TouchControls input={touchInput} onPause={() => setPause(true)}
+          buttons={[
+            { label: 'Use', code: 'KeyE' },
+            { label: 'Jump', code: 'Space' },
+            { label: 'Run', code: 'ShiftLeft', toggle: true },
+            { label: 'Rest', code: 'KeyZ' },
+            { label: 'Inventory', action: () => setTouchInventory(true) },
+            { label: 'Mission map', action: () => setMiniMap((open) => !open), pressed: miniMap },
+          ]} />
+      )}
 
       {/* Map viewer (opened with "use" on the map item) */}
       {mapOpen && <MapView onClose={closeMap} />}
@@ -978,27 +988,34 @@ const pickMissionC = (i) => {
       />
 
       {/* Intro sequence */}
-      {intro && (
+      {intro && lowMemory !== null && (
         <Intro
+          lowMemory={lowMemory}
           onDone={() => {
             setIntro(false);
-            setTimeout(() => setChatStep(0), 400);
+            if (touch) setChatStep(0);
+            else setTimeout(() => setChatStep(0), 400);
           }}
         />
       )}
 
       {/* Smooth Loading Screen */}
-      {loading && (
-        <div className="loading-screen" style={{ opacity: loading ? 1 : 0, pointerEvents: loading ? 'all' : 'none' }}>
+      {mapStatus !== 'ready' && (
+        <div className="loading-screen">
           <div className="loading-title">PRISON BREAK</div>
           <div className="loading-bar">
             <div className="loading-bar-fill" />
           </div>
-          <div className="loading-hint">PREPARING ESCAPE...</div>
+          {mapStatus === 'error' ? (
+            <>
+              <div className="loading-hint">The prison map could not load.</div>
+              <button onClick={() => { window.location.href = '/'; }}>Main menu</button>
+            </>
+          ) : <div className="loading-hint">PREPARING ESCAPE...</div>}
         </div>
       )}
 
-{<EditMode />}
+{process.env.NODE_ENV !== 'production' && lowMemory === false && <EditMode />}
       <MissionHUD
         mission={currentMission}
         hidden={pause || intro || npcList || mapOpen || sawOpen || stashOpen || won || fighting}
