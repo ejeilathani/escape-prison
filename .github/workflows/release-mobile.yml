@@ -51,16 +51,33 @@ jobs:
         working-directory: ${{ steps.game.outputs.dir }}
         run: |
           if [[ -f bun.lock || -f bun.lockb ]]; then bun install --frozen-lockfile; else bun install; fi
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - name: Install Android NDK and SDK
-        working-directory: ${{ steps.game.outputs.dir }}
+      - name: Use Android SDK from GitHub runner
+        shell: bash
         run: |
-          sdkmanager 'ndk;27.2.12479018' 'platforms;android-35' 'build-tools;35.0.0'
-          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          ndk="${ANDROID_NDK_HOME:-$sdk/ndk/27.3.13750724}"
+          missing=()
+          if [[ ! -f "$ndk/source.properties" ]]; then
+            ndk="$sdk/ndk/27.3.13750724"
+            missing+=("ndk;27.3.13750724")
+          fi
+          [[ -f "$sdk/platforms/android-35/android.jar" ]] || missing+=("platforms;android-35")
+          [[ -x "$sdk/build-tools/35.0.0/apksigner" ]] || missing+=("build-tools;35.0.0")
+          if (( ${#missing[@]} )); then
+            manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+            if [[ ! -x "$manager" ]]; then manager=$(command -v sdkmanager); fi
+            "$manager" --sdk_root="$sdk" "${missing[@]}"
+          fi
+          test -f "$ndk/source.properties"
+          test -f "$sdk/platforms/android-35/android.jar"
+          test -x "$sdk/build-tools/35.0.0/apksigner"
+          printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\nNDK_HOME=%s\nANDROID_NDK_HOME=%s\n' "$sdk" "$sdk" "$ndk" "$ndk" >> "$GITHUB_ENV"
+          cat "$ndk/source.properties"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
