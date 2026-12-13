@@ -1,9 +1,11 @@
 'use client'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Aim from '@/app/_Components/aim/page.jsx';
+import Intro from '@/app/_Components/intro/page.jsx';
 import { useOneRoomLoop } from '@/app/_hooks/useOneRoomLoop/page';
 import { formatTime, HINT_STYLE } from '@/app/_utils/oneRoom/logic';
 import TouchControls, { tapKey, useTouchInput } from '@/app/_Components/touchControls/page';
-import { graphicsMode, loadSettings, saveSettings } from '@/app/_utils/settings';
+import { graphicsMode } from '@/app/_utils/settings';
 
 const FONT = 'var(--font-mono, monospace)';
 const PRIMARY = 'var(--primary, #ff6a00)';
@@ -21,18 +23,6 @@ const button = {
   background: 'transparent', border: `2px solid ${PRIMARY}`,
 };
 
-function preferredGraphics() {
-  const requested = new URLSearchParams(window.location.search).get('graphics');
-  return requested === 'low' || requested === 'full' ? requested : graphicsMode();
-}
-
-function selectGraphics(mode) {
-  saveSettings({ ...loadSettings(), graphics: mode });
-  const url = new URL(window.location.href);
-  url.searchParams.set('graphics', mode);
-  window.location.replace(url.href);
-}
-
 const SPACE_NAMES = { Cell: 'Your cell', GuardStation: 'Guard station', Roof: 'The roof' };
 
 export default function OneRoomPage() {
@@ -41,6 +31,7 @@ export default function OneRoomPage() {
   const apiRef = useRef({});
   const [data, setData] = useState(null);
   const [graphics, setGraphics] = useState(null);
+  const [introDone, setIntroDone] = useState(false);
   const [error, setError] = useState(null);
   const [phase, setPhase] = useState('loading'); // loading | ready | playing | paused | ended
   const [loadProgress, setLoadProgress] = useState(0);
@@ -60,7 +51,7 @@ export default function OneRoomPage() {
   const flashTimer = useRef(0);
 
   useEffect(() => {
-    setGraphics(preferredGraphics());
+    setGraphics(graphicsMode());
     fetch('/data/oneroom.json')
       .then((r) => { if (!r.ok) throw new Error(`oneroom.json: ${r.status}`); return r.json(); })
       .then(setData)
@@ -128,11 +119,7 @@ export default function OneRoomPage() {
 
       {phase === 'playing' && (
         <>
-          {/* crosshair */}
-          <div style={{
-            position: 'absolute', left: '50%', top: '50%', width: 6, height: 6, marginLeft: -3, marginTop: -3,
-            borderRadius: '50%', background: prompt ? PRIMARY : 'rgba(255,255,255,0.7)', pointerEvents: 'none', zIndex: 10,
-          }} />
+          <Aim color={prompt ? PRIMARY : undefined} />
 
           {/* timer + place */}
           <div style={{ position: 'absolute', top: 16, right: 20, textAlign: 'right', fontFamily: FONT, color: '#fff', pointerEvents: 'none', zIndex: 10 }}>
@@ -225,25 +212,19 @@ export default function OneRoomPage() {
         </div>
       )}
 
+      {!introDone && graphics && !error && (
+        <Intro onDone={() => setIntroDone(true)} />
+      )}
+
       {/* loading / click to start */}
-      {(phase === 'loading' || phase === 'ready') && (
+      {(introDone || error) && (phase === 'loading' || phase === 'ready') && (
         <div style={overlay}>
           <h1 style={{ fontFamily: 'var(--font-display, serif)', color: PRIMARY, letterSpacing: '0.12em', fontSize: 'clamp(36px, 6vw, 72px)', margin: 0 }}>
             ONE ROOM
           </h1>
           <p style={{ maxWidth: 480, opacity: 0.8, lineHeight: 1.6, marginTop: 14 }}>
-            One hour. One cell. Find what the last prisoner left behind and get out.
+            One cell. Find what the last prisoner left behind and get out.
           </p>
-          {graphics && (
-            <label style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 13, marginTop: 14 }}>
-              Graphics
-              <select value={graphics} onChange={(event) => selectGraphics(event.target.value)}
-                style={{ background: '#181818', color: '#fff', border: '1px solid #666', padding: '6px 8px' }}>
-                <option value="low">Low memory (4 GB PCs)</option>
-                <option value="full">Full graphics</option>
-              </select>
-            </label>
-          )}
           {error && <p style={{ color: '#ff6a5a' }}>{error}</p>}
           {phase === 'loading' && error && <button style={button} onClick={() => { window.location.href = '/'; }}>Main menu</button>}
           {!error && phase === 'loading' && (

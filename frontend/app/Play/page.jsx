@@ -988,9 +988,8 @@ const pickMissionC = (i) => {
       />
 
       {/* Intro sequence */}
-      {intro && lowMemory !== null && (
+      {intro && mapStatus === 'ready' && lowMemory !== null && (
         <Intro
-          lowMemory={lowMemory}
           onDone={() => {
             setIntro(false);
             if (touch) setChatStep(0);
