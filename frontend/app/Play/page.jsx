@@ -961,9 +961,8 @@ const pickMissionC = (i) => {
       />
 
       {/* Intro sequence */}
-      {intro && lowMemory !== null && (
+      {intro && mapStatus === 'ready' && lowMemory !== null && (
         <Intro
-          lowMemory={lowMemory}
           onDone={() => {
             setIntro(false);
             setTimeout(() => setChatStep(0), 400);
