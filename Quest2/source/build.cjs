@@ -1,0 +1,1 @@
+require('esbuild').buildSync({entryPoints:['play.jsx','room.jsx'],bundle:true,outdir:'../site',minify:true,legalComments:'linked',external:['/assets/*'],jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},loader:{'.wasm':'binary'}})

@@ -1,0 +1,19 @@
+{
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@tauri-apps/api": "^2.13.0",
+    "aframe-extras": "^7.7.0",
+    "aframe-tags-helper": "^1.0.1",
+    "esbuild": "^0.28.2",
+    "multi-useref": "^1.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "table-fsm": "^0.2.0",
+    "three-mesh-bvh": "^0.10.1",
+    "aframe": "1.8.0",
+    "three": "npm:super-three@0.184.0"
+  },
+  "scripts": {
+    "build": "node build.cjs"
+  }
+}

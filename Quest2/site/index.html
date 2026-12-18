@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prison Break | Quest 2</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a1015;color:#f3f0e8;font:17px system-ui;min-height:100svh;display:grid;align-items:center;background-image:linear-gradient(90deg,#070e12fa 4%,#070e12e8 38%,#070e1244 100%),url('/assets/menu.jpg');background-size:cover;background-position:center}
+main{padding:5vh 7vw;max-width:870px}b,small{font:700 14px monospace;letter-spacing:2.5px;text-transform:uppercase;color:#ffab63}h1{font:900 clamp(53px,10vw,112px)/.88 Impact,'Arial Black',sans-serif;letter-spacing:-.03em;margin:24px 0 30px}nav{display:grid;max-width:540px;gap:11px}a{display:flex;justify-content:space-between;align-items:center;text-decoration:none;color:#fff;border:1px solid #ffffff44;padding:16px 20px;border-radius:7px;background:#101a20df;font-weight:700;font-size:21px}a:first-child{background:#ff9d4c;color:#15110e}a:hover,a:focus{outline:3px solid white;outline-offset:2px}span{font:14px monospace}p{line-height:1.6;color:#d4dce0;max-width:555px}a[hidden]{display:none}
+</style><main><b>Meta Quest 2 &nbsp; / &nbsp; Touch controllers</b><h1>PRISON<br>BREAK</h1><nav>
+<a href="/play.html">Play <span>Campaign ↗</span></a>
+<a id="save" href="/play.html?continue=1" hidden>Continue <span>Saved game ↗</span></a>
+<a href="/room.html">One Room <span>5 min ↗</span></a>
+<a href="/room.html?tools=1">Try the tools <span>Practice ↗</span></a>
+</nav><p>Choose a mode, then select <strong>Enter VR</strong>. Move with the left stick. Turn with the right. Aim and use the right trigger.</p><small id="status"></small></main>
+<script>
+if(['auto','1','2','3'].some(k=>localStorage.getItem('prisonbreak-save-'+k)))document.getElementById('save').hidden=false;
+document.getElementById('status').textContent=location.protocol==='file:'?'Start the included server first':!isSecureContext?'Open via HTTPS or localhost':!navigator.xr?'Open in Quest Browser':'WebXR • 6DoF';
+</script></html>
