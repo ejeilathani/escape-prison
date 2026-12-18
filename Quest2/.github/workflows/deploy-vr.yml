@@ -1,0 +1,98 @@
+name: Deploy Quest 2 to GitHub Pages
+
+on:
+  push:
+    branches: [version-vr]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/version-vr'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout VR branch
+        uses: actions/checkout@v6
+
+      - name: Configure GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Prepare VR site and fix asset URLs
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          import re
+          import shutil
+
+          required = ('index.html', 'play.html', 'room.html', 'play.js',
+                      'room.js', 'play.css', 'room.css', 'assets', 'data')
+          candidates = [Path('site'), Path('Quest2/site'), Path('.')]
+          candidates.extend(p.parent for p in Path('.').rglob('index.html')
+                            if not any(x in ('.git', 'node_modules') for x in p.parts))
+          source = next((p for p in candidates if all((p / f).exists() for f in required)), None)
+          if source is None:
+              raise SystemExit('Extract the Quest 2 ZIP and commit the site folder to version-vr.')
+
+          target = Path('_quest_pages')
+          target.mkdir()
+          for name in required:
+              src = source / name
+              dst = target / name
+              if src.is_dir():
+                  shutil.copytree(src, dst)
+              else:
+                  shutil.copy2(src, dst)
+          for name in ('play.js.LEGAL.txt', 'room.js.LEGAL.txt'):
+              if (source / name).is_file():
+                  shutil.copy2(source / name, target / name)
+
+          base = os.environ.get('BASE_PATH', '').rstrip('/')
+          if base and not base.startswith('/'):
+              base = '/' + base
+          if base:
+              escaped = base.replace('/', r'\/')
+              for p in list(target.glob('*')) + list((target / 'data').rglob('*.json')):
+                  if not p.is_file() or p.suffix not in ('.html', '.css', '.js', '.json'):
+                      continue
+                  s = p.read_text(encoding='utf-8')
+                  s = re.sub(r'(?<![A-Za-z0-9._/-])/(assets|data)(?=/|["\'])',
+                             lambda m: base + m.group(0), s)
+                  s = s.replace(r'\/assets\/', escaped + r'\/assets\/')
+                  s = re.sub(r'(?<![A-Za-z0-9._/-])/(play|room)\.(html|js|css)',
+                             lambda m: base + m.group(0), s)
+                  s = re.sub(r'''(location\.href\s*=\s*|location\.assign\(\s*)(["\'])/\2''',
+                             lambda m: m[1] + m[2] + base + '/' + m[2], s)
+                  p.write_text(s, encoding='utf-8')
+
+          (target / '.nojekyll').touch()
+          for f in ('assets/finalmap2.1.glb', 'assets/quest/hand.glb',
+                    'assets/quest/hammer.glb', 'assets/quest/rasp.glb',
+                    'assets/quest/spoon.glb', 'data/oneroom.json'):
+              if not (target / f).is_file():
+                  raise SystemExit('Missing game asset: ' + f)
+          print('Publishing', source, 'at', base or '/')
+          PY
+
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _quest_pages
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
