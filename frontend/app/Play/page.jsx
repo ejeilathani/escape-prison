@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Menu from '@/app/_Menu/page.jsx';
 import Aim from "../_Components/aim/page.jsx";
 import TouchControls, { useTouchInput } from '@/app/_Components/touchControls/page';
@@ -20,7 +20,7 @@ import WinScreen from "../_Components/winscreen/page.jsx";
 import DIALOGUES from "@/public/data/dialogues.json";
 import POLICE_JSON from "@/public/data/policestatments.json";
 import Energy from "../_Components/energy/page.jsx";
-import { Multiuserefnull , Multiuserrefboolean} from "multi-useref";
+import { Multiuserefnull } from "multi-useref";
 import EditMode from "../_Components/editmode/page.jsx";
 import MissionHUD from "../_Components/missionhud/page.jsx";
 import { makeAudio, graphicsMode } from "@/app/_utils/settings";
@@ -265,6 +265,7 @@ refs.onBarBroken = (bar) => {
 };
 
   const lastActionsRef = useRef([]);
+  refs.lastDayActions=lastActionsRef;
   const [mapStatus, setMapStatus] = useState('loading');
   const [lowMemory, setLowMemory] = useState(null);
   const [intro, setIntro] = useState(true);
@@ -329,20 +330,24 @@ refs.onBarBroken = (bar) => {
 
   const [dealerStock, setDealerStock] = useState(() => initialStock(getDealer(1)));
 
-  useEffect(() => {
-    const next = () => {
-      if (pauseRef.current) return;
-      setChatStep((s) => {
-        if (s < 0) return -1;
-        if (HOLD.includes(s)) return s;
-        if (s === MISSION_A_AT + MISSION_A.length - 1) return FIGHT_AT;
-        if (ends(s + 1)) return -1;
-        return s + 1;
-      });
-    };
-    window.addEventListener('click', next);
-    return () => window.removeEventListener('click', next);
+  const advanceChat = useCallback(() => {
+    if (pauseRef.current) return;
+    setChatStep((step) => {
+      if (step < 0 || HOLD.includes(step)) return step;
+      if (step === MISSION_A_AT + MISSION_A.length - 1) return FIGHT_AT;
+      return ends(step + 1) ? -1 : step + 1;
+    });
   }, []);
+
+  // Pointer lock sends mouse clicks to the scene instead of the chat overlay.
+  useEffect(() => {
+    if (touch || chatStep < 0 || HOLD.includes(chatStep)) return;
+    const onLockedClick = (event) => {
+      if (document.pointerLockElement && event.target === document.pointerLockElement) advanceChat();
+    };
+    window.addEventListener('click', onLockedClick);
+    return () => window.removeEventListener('click', onLockedClick);
+  }, [touch, chatStep, advanceChat]);
 
   /* ---------- inventory: hold G + press the slot number to use an item ---------- */
   const activateItem = (key) => {
@@ -423,7 +428,7 @@ const getMapState = () => {
     x: p?.position.x,
     z: p?.position.z,
     yaw: p?.rotation.y ?? 0,
-    flags: { ...refs.dayFlags?.(), cellmate: !!refs.morningDoneRef?.current },
+    flags: { ...refs.dayFlags?.(), cellmate: refs.dealRef.current==='accepted' },
   };
 };
 
@@ -432,11 +437,13 @@ const getMapState = () => {
 
 
   const setMission = (key) => {
+    if(typeof refs.lockDayMarker==='function')key=refs.lockDayMarker(key);
     if (key === 'missionFinal' && !morning4Done.current) key = 'morning4';
     if (refs.activeMissionKeyRef.current === key) return;
     refs.activeMissionKeyRef.current = key;
     delete stepOf[key];
-    const m = key ? (MISSIONS[key] ?? null) : null;
+    const m = key==='dayComplete' ? {id:key,label:'Day complete',text:''} :
+      key==='night3'||key==='night4'?{id:key,label:'Night '+key.slice(-1),text:''}:key ? (MISSIONS[key] ?? null) : null;
     refs.currentMissionRef.current = m;
     setCurrentMission(m);
   };
@@ -464,13 +471,6 @@ const getMapState = () => {
   }, []);
 
   refs.setEnergy = setEnergy;
-  useEffect(() => {
-    if (phase === 'day') {
-      refs.energyref.current = 100;
-      setEnergy(100);
-    }
-  }, [phase]);
-
   useEffect(() => {
     if (!fighting) return;
     const e = Math.max(0, refs.energyref.current - FIGHT_ENERGY);
@@ -536,7 +536,7 @@ const missionBLocked = () => refs.missionRef.current !== 'won';
       return;
     }
     if (v === 'morning') {
-      if (!morningDone.current) {
+      if (!morningDone.current || refs.dealRef.current==='refused') {
         morningDone.current = true;
         setChatStep(MORNING1_AT);
       } else if (MORNING3.length && talkOpen('cellmateDay3', dayRef.current) && !seenTalks.current.has('morning3')) {
@@ -721,7 +721,8 @@ const missionBLocked = () => refs.missionRef.current !== 'won';
     refs.dealRef.current = missionSend(
   DEAL_RULES, refs.dealRef.current, i === 0 ? 'ACCEPT' : 'REFUSE'
 );
-    if (i === 0) setMission('missionA');
+    delete stepOf.missionA;
+    setMission('missionA');
     setChatStep(REPLY_AT + i);
   };
 
@@ -909,7 +910,7 @@ const pickMissionC = (i) => {
         ) : chatStep === FIGHT_C_AT ? (
           <Fight touch={touch} key="fightC" enemy="COOK" onEnd={endFightC} />
         ) : (
-          <NpcChat sentence={LINES[chatStep]} />
+          <NpcChat key={chatStep} sentence={LINES[chatStep]} onAdvance={advanceChat} />
         )
       )}
 
