@@ -18,7 +18,7 @@ export const MISSION_LOCATIONS = {
   missionC:     { label: 'Mission C',        steps: [ { hint: '', x: 16.08, z: -33.12 }] },
   missionB:     { label: 'Mission B',        steps: [WORK, PLATE, { hint: '', x: 8.32, z: -13.36 }] },
   back_to_kid:  { label: 'Back to Kid',      steps: [{ hint: '', x: 18.67, z: -7.7 }] },
-  morning4: { label: 'Talk to Dealer', steps: [{  hint : '' , x: -12.72, z: -24.25 }] },
+  morning4: { label: 'Talk to Dealer', steps: [WORK, PLATE, {  hint : '' , x: -12.72, z: -24.25 }] },
   missionFinal: { label: 'Final Mission',    steps: [WORK, PLATE , {hint : '' ,  x: 36.26 ,  z: -33.80}]  },
   breakBars:    { label: 'Window Bars',      steps: [{hint : '' , x : null , y : null}] },
   breakRock:    { label: 'Spotlight & Rock', steps: [{hint : '' ,x : 7.64 , z : 6.76},{hint : '' , x : 10.63 , z : 5.22} ,{hint : '' ,x : 17.57 , z :  -2.97}, {hint : '' , x : 25.65 , z : -9.3} , {hint : '' , x : 35.31 , z : -1.96} , {hint : '' ,x : 41.17 , z : -9.32},  {hint : '' ,x : 30.52 , z : -18.01},{hint : '',x : 30.16 , z : -23.53} , {hint : '',x : 45.92 , z : -34.31}, {hint : '',x : 63.89 , z : -35.77}] },
@@ -30,6 +30,11 @@ export const stepOf = {};
 
 export const stepAt = (key, x, z, flags) => {
   const steps = MISSION_LOCATIONS[key]?.steps ?? [];
+  if (steps[0]===WORK){
+    const next=steps.findIndex(loc=>!loc.need || !flags?.[loc.need]);
+    stepOf[key]=next<0?steps.length-1:next;
+    return steps[stepOf[key]]??null;
+  }
   const i = Math.min(stepOf[key] ?? 0, Math.max(steps.length - 1, 0));
   const loc = steps[i];
   const valid = Number.isFinite(loc?.x) && Number.isFinite(loc?.z);

@@ -50,7 +50,7 @@ export function quest({renderer,base,input,room=false,turn,state,ready,start,sto
       const [s,p,x,y]=tools[name];
       const socket=new T.Group();socket.add(model);model.scale.setScalar(s);model.position.set(-x*s,-y*s,-p*s);
       if(name==='spoon')socket.rotation.x=Math.PI/2;
-      if(name==='hammer')socket.rotation.z=Math.PI/2;
+      if(name==='hammer')socket.rotation.set(0,Math.PI,Math.PI/2);
       if(name==='spoon')model.traverse(o=>{if(o.isMesh){o.material.metalness=.35;o.material.roughness=.4;}});
       hands[1].add(socket);socket.visible=false;meshes[name]=socket;
     }
@@ -159,7 +159,7 @@ export function quest({renderer,base,input,room=false,turn,state,ready,start,sto
     laser.scale.y=hit?.distance||1.25;laser.position.z=-laser.scale.y/2;
     const trigger=Boolean(bits&256);
     // Measure the working end in tracking space so joystick travel is never a strike.
-    const tip=toolTip.set(0,equipped==='hammer'?.235:.28,equipped==='hammer'?-.078:0)
+    const tip=toolTip.set(0,equipped==='hammer'?.236:.28,equipped==='hammer'?-.082:0)
       .applyQuaternion(hands[1].quaternion).add(hands[1].position);
     if(!st.modal&&hands[1].visible&&st.work&&!trigger&&lastTool===equipped&&stamp-lastSample<100){
       const delta=tip.distanceTo(lastTip);

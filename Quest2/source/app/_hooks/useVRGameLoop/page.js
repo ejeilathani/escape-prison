@@ -20,7 +20,7 @@ import { loadRapier, createPhysics, FORCE_DOUBLE_SIDE } from "@/app/_utils/vrPhy
 import { graphicsMode, loadSettings, makeAudio } from "@/app/_utils/settings";
 import { saveSlot, loadSlot, latestSlot } from "@/app/_utils/saveStore";
 import { talkOpen } from "@/app/_utils/dayConversations";
-import { MISSION_LOCATIONS, STEP_RADIUS } from "@/app/_utils/missionLocations.js";
+import { MISSION_LOCATIONS, STEP_RADIUS, stepOf } from "@/app/_utils/missionLocations.js";
 
 export function useVRGameLoop(refs, itemsref, setItems, pauseRef, timerRef, setPause, setinterialtimer , setChatStep, setPhase, setNpcList, setInteractPrompt, onPoliceAction, onLightHitPlayer, setMission, touchInput) {
   /*------------Thermometer-----------*/
@@ -468,9 +468,48 @@ const teleportPlayer = (pos, lookYaw = 0) => {
   playerPhysics.nz = pos.z;
 };
 
+let dawn = null;
+let retryUntil = 0;
+let retryText = '';
+const storyDay = () => phase === 'day' && days >= 1 && days <= 4;
+const dailyTarget = () => {
+  if (!storyDay()) return null;
+  if (days === 1) return refs.missionRef.current === 'won' ? null : 'missionA';
+  if (days === 2) {
+    if (refs.kidDealRef.current !== 'accepted') return 'talk_to_kid';
+    return refs.missionCRef.current === 'won' ? null : 'missionC';
+  }
+  if (days === 3) {
+    if (refs.missionBRef.current !== 'won') return 'missionB';
+    return refs.kidPaidRef.current ? null : 'back_to_kid';
+  }
+  if (!refs.morning4DoneRef.current) return 'morning4';
+  return refs.missionFinalRef.current === 'won' ? null : 'missionFinal';
+};
+const remaining = () => !storyDay() ? null : !worked ? 'Work' : !plateTaken ? 'Meal' : dailyTarget();
+const dayMarker = () => {
+  if (!worked || !plateTaken) return ['','missionA','talk_to_kid','missionB','morning4'][days];
+  return dailyTarget() || 'dayComplete';
+};
+refs.lockDayMarker = key => storyDay() ? dayMarker() : key;
+const resetSteps = () => { for (const k of Object.keys(stepOf)) delete stepOf[k]; };
+const canEscape = () => days >= 4 && refs.missionFinalRef.current === 'won' && !storyDay();
 const startNight = () => {
+  if (phase !== 'day') return;
+  const missing = remaining();
+  if (missing) {
+    retryText = 'Day ' + days + ' restarted · Missing: ' + (MISSION_LOCATIONS[missing]?.label || missing);
+    if (dawn) restoreSave(JSON.parse(JSON.stringify(dawn)));
+    retryUntil = performance.now() + 4200;
+    startDay(true);
+    return;
+  }
+  dawn = null;
+  retryUntil = 0;
+
   setPlate(false);
   phase = 'night';
+  setActiveMission(days >= 4 ? 'breakBars' : 'night' + (days+1));
   phaseT = NIGHT_TIME;
   shownSec = NIGHT_TIME;
   setPhase('night');
@@ -486,7 +525,19 @@ const startNight = () => {
   saveMissionCheckpoint(CELL_SPAWN);
 };
 
-const startDay = () => {
+const startDay = (retry=false) => {
+  if (!retry) retryUntil=0;
+  dawn=null;
+  resetSteps();
+  closeList();
+  setChatStep(-1);
+  refs.energyref.current=100;
+  refs.setEnergy(100);
+  searchCool=policeCool=0;
+  JumpEffects=false;
+  playerPhysics.onGround=false;
+  refs.lastDayActions.current=[];
+  refs.beforeNight.current=null;
   setPlate(false);
   worked = false;
   plateTaken = false;
@@ -502,13 +553,17 @@ leftWorkshop = false;
   policeNpcs.forEach(resetNpc);
   setDoor(true);
   setSleepers(false);
-  days += 1;
+  if (!retry) days += 1;
+  playerPhysics.nx=DAY_SPAWN.x;
+  playerPhysics.nz=DAY_SPAWN.z;
   if (refs.dayRef) refs.dayRef.current = days; // Play/page.jsx reads the day number from here
     pickDealer(true);
   setNpcVisibility();
-     if (!refs.morningDoneRef?.current) setActiveMission('missionA');
-  else if (days === 2) setActiveMission('talk_to_kid');
-  else if (days === 4) setActiveMission('morning4');
+  setActiveMission(storyDay()?dayMarker():'breakBars');
+  if(storyDay()){
+    dawn=JSON.parse(JSON.stringify(buildSave()));
+    dawn.energy=100;
+  }
   saveMissionCheckpoint(DAY_SPAWN);
 };
 
@@ -770,6 +825,12 @@ const missionBlocked = () =>
 
     const talk = (flag, step, { save = false, when = () => true } = {}) => () => {
       if (phase !== 'day' || !when() || !npcHovered(flag)) return false;
+      if(storyDay() && step!=='morning'){
+        const target=dailyTarget();
+        const allowed=step==='kid'?['talk_to_kid','back_to_kid'].includes(target)
+          : step==='gang'?target==='missionB':step===target;
+        if(!worked || !plateTaken || !allowed)return false;
+      }
       setChatStep(step);
       if (save) { saveMissionCheckpoint(walkref.current?.object3D.position.clone() ?? DAY_SPAWN); autosave(); }
       return true;
@@ -780,13 +841,13 @@ const missionBlocked = () =>
       [SLEEP_KEY]: {
         down: [
           () => {
-            if (phase === 'night' && !(progress_firstbar.current >= 100 && progress_secondbar.current >= 100)) {
+            if (phase === 'night' && !(canEscape() && progress_firstbar.current >= 100 && progress_secondbar.current >= 100)) {
               startDay();
               return true;
             }
           },
           () => {
-            if (phase === 'day' && (refs.energyref?.current ?? 100) <= 0) {
+            if (phase === 'day' && ((refs.energyref?.current ?? 100) <= 0 || (storyDay() && (!remaining() || (days===3 && refs.missionBRef.current==='failed'))))) {
               startNight();
               return true;
             }
@@ -814,7 +875,7 @@ const missionBlocked = () =>
           talk('isGang', 'gang', { when: () => talkOpen('gang', days) }),
           () => {
             if (!(npcs.some((n) => n.isDealer && IsHovered({ current: n.el }, NPC_HOVERDIST)) || IsHovered(npcsetref, NPC_HOVERDIST))) return;
-            if (phase === 'day' && !refs.morning4DoneRef?.current && talkOpen('morning4', days)) setChatStep('morning4');
+            if (phase === 'day' && worked && plateTaken && !refs.morning4DoneRef?.current && talkOpen('morning4', days)) setChatStep('morning4');
             else openList();
             return true;
           },
@@ -842,7 +903,7 @@ const missionBlocked = () =>
           () => {
             if (IsHovered(solidbarref2, HOVERDIST) && itemsref.current.includes('/assets/tools/cover.jpg')) {
               roperef.current.object3D.visible = true;
-              if (progress_firstbar.current >= 100 && progress_secondbar.current >= 100 && !cine) startCine();
+              if (canEscape() && progress_firstbar.current >= 100 && progress_secondbar.current >= 100 && !cine) startCine();
             }
           },
           () => {
@@ -912,6 +973,7 @@ const missionBlocked = () =>
     };
 
     const down = (e) => {
+      if(e.code===SLEEP_KEY && (e.repeat || pauseRef.current))return;
       keys[e.code] = true;
 
       if ((NPC1pressE.current || searchT > 0) && e.code !== 'Escape') return;
@@ -970,6 +1032,8 @@ const missionBlocked = () =>
       return {
         player: { x: p.position.x, y: p.position.y, z: p.position.z, yaw, pitch },
         timer: Math.ceil(phaseT),
+        daily: { worked, plateTaken, searchedOk, leftWorkshop, dawn: storyDay()?dawn:null,
+          actions:[...refs.lastDayActions.current] },
         phase: phase,
         items: itemsref.current,
         mission: {
@@ -1003,10 +1067,16 @@ const missionBlocked = () =>
 
     const autosave = () => { save('auto'); };
 
-    const load = async (slot) => {
-      try {
-        const s = await loadSlot(slot);
-        if (!s) return false;
+    const restoreSave = (s) => {
+        resetSteps();
+        retryUntil=0;
+        worked=!!s.daily?.worked;
+        plateTaken=!!s.daily?.plateTaken;
+        searchedOk=!!s.daily?.searchedOk;
+        leftWorkshop=!!s.daily?.leftWorkshop;
+        searchT=searchCool=0;
+        refs.lastDayActions.current=[...(s.daily?.actions??[])];
+        dawn=s.daily?.dawn??null;
         const p = walkref.current.object3D;
         yaw = s.player.yaw;
         pitch = s.player.pitch;
@@ -1015,6 +1085,7 @@ const missionBlocked = () =>
         camref.current.object3D.rotation.x = pitch;
         playerPhysics.vy = 0;
         const items = s.items ?? [];
+        itemsref.current=items;
         setItems(items);
         phase = s.phase === 'night' ? 'night' : 'day';
         const maxT = phase === 'day' ? DAY_TIME : NIGHT_TIME;
@@ -1025,6 +1096,7 @@ const missionBlocked = () =>
         days = typeof sm.day === 'number' ? sm.day : (sm.morning4Done ? 4 : sm.night2Done ? 2 : sm.morningDone ? 1 : 0);
         if (refs.dayRef) refs.dayRef.current = days;
         if (refs.seenTalksRef) refs.seenTalksRef.current = new Set(sm.seen ?? []);
+        setPlate(phase==='day' && searchedOk && !plateTaken);
         setPhase(phase);
         setinterialtimer(shownSec);
         setDoor(phase === 'day');
@@ -1045,7 +1117,18 @@ const missionBlocked = () =>
           refs.morning4DoneRef.current = !!m.morning4Done;
           refs.kidPaidRef.current = m.kidPaid ?? m.B === 'won';
           if (refs.night2DoneRef) refs.night2DoneRef.current = !!m.night2Done;
-          setActiveMission(m.key ?? null);
+          if(!s.daily){
+            const earliest=m.A!=='won'?1:m.kidDeal!=='accepted'||m.C!=='won'?2:m.B!=='won'||!refs.kidPaidRef.current?3:4;
+            // Legacy saves may already have skipped mandatory story days.
+            const required=m.final==='won' && m.A==='won' && m.C==='won' && m.B==='won' && refs.kidPaidRef.current ? 5 : earliest;
+            if(required<=4)days=Math.min(days,phase==='night'?required-1:required);
+            if(phase==='day')days=Math.max(1,days);
+            refs.dayRef.current=days;
+            if(m.B==='failed')refs.missionBRef.current=null;
+            if(m.deal==='refused')refs.morningDoneRef.current=false;
+          }
+          const restoredKey=!s.daily && phase==='night' && days<4 ? 'night'+(days+1) : m.key;
+          setActiveMission(storyDay()?dayMarker():restoredKey ?? null);
         }
         if (typeof s.energy === 'number') { refs.energyref.current = s.energy; refs.setEnergy?.(s.energy); }
         if (s.dealerStock) refs.dealerStock?.set?.(s.dealerStock);
@@ -1087,8 +1170,17 @@ const missionBlocked = () =>
             hammerProp.phys = physics.addStatic(hammerProp.mesh);
           }
         }
+        saveMissionCheckpoint(s.player);
         return true;
-      } catch { return false; }
+    };
+    const load = async slot => {
+      try {
+        const s=await loadSlot(slot);
+        if(!s)return false;
+        restoreSave(s);
+        if(storyDay()&&!dawn)startDay(true);
+        return true;
+      } catch(err){ console.error('Load failed',err);return false; }
     };
 
     saveRef.current = { save, load, closeList };
@@ -1418,19 +1510,21 @@ const npcGround = (npc, dt) => {
         return;
       }
 
-const barsDone =
+const barsDone = canEscape() &&
   progress_firstbar.current >= 100 && progress_secondbar.current >= 100;
 
 if (!barsDone) {
+  if (storyDay() && refs.activeMissionKeyRef.current!==dayMarker())setActiveMission(dayMarker());
   if (!NPC1pressE.current) phaseT -= dt;
   const sec = Math.max(Math.ceil(phaseT), 0);
   if (sec !== shownSec) {
     shownSec = sec;
     setinterialtimer(sec);
   }
-  if (phaseT <= 0) {
+  if (phaseT <= 0 && !NPC1pressE.current) {
     if (phase === 'day') startNight();
     else startDay();
+    return;
   }
 }
       if (!keys.KeyE && alertLevel > 0) addAlert(-ALERT_DECAY * dt);
@@ -1494,7 +1588,10 @@ if (!barsDone) {
           if (props.some((p) => p.spawn.src === 'plate' && p.el.object3D.visible && IsHovered({ current: p.el }, PICKUPDIST))) prompt = '[E] Take Plate';
           if (nearStash() && (!prompt || prompt === '[Z] Sleep')) prompt = prompt ? '[E] Stash  ·  [Z] Sleep' : '[E] Open Stash (Under Bed)';
           if (missionBlocked()) prompt = 'Need 70 energy to start a mission';
-          setInteractPrompt(searchT > 0 ? 'SEARCH' : prompt);
+          if (!canEscape() && prompt.includes('Tie Bed Sheet')) prompt='Finish the story before escaping';
+          if(storyDay() && days===3 && refs.missionBRef.current==='failed' && !prompt)prompt='Mission B failed · Y to retry day';
+          if (storyDay() && !remaining() && !prompt) prompt='Day complete · Y to rest';
+          setInteractPrompt(performance.now()<retryUntil ? retryText : searchT > 0 ? 'SEARCH' : prompt);
         }
       }
 
@@ -1623,6 +1720,7 @@ if (!propsSpawned && [tableref, sawmachineref, rackref , kitref , hammerref , fe
       if (p) { prepareSpawnedDoor(p); if (s.src === 'saw') p.isSaw = true; if (s.src === 'plate') { p.el.object3D.visible = false; p.phys?.remove(); } props.push(p); }
     });
     applyPropPhase();
+    setPlate(phase==='day' && searchedOk && !plateTaken);
   }
 }
 
@@ -1736,7 +1834,7 @@ if (!lightsSpawned && [lightref, lightEffectref].every((r) => r?.current?.getObj
       rebuildCellDoor();
     } else {
             searchedOk = true;
-            setPlate(true);
+            setPlate(!plateTaken);
     }
   }
 } else {
