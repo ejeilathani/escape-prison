@@ -146,7 +146,7 @@ export default function SawGame({ onFinish, onClose }) {
         </div>
 
         <div style={{ marginTop: 16, fontSize: 13, opacity: 0.6, textAlign: 'center' }}>
-          {result ? '' : '[Space] / [E] / Click to cut · [Esc] to cancel'}
+          {result ? '' : 'Right trigger / A to cut · B to cancel'}
         </div>
 
         {reward && (

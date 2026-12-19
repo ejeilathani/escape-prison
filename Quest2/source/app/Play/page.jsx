@@ -291,14 +291,17 @@ refs.onBarBroken = (bar) => {
   const itemsref = useRef([]);
   itemsref.current = items;
 
-  const [chatStep, setChatStep] = useState(() => new URLSearchParams(location.search).has('continue') ? -1 : 0);
+  const [chatStep, setChatStep] = useState(-1);
+  useEffect(()=>{
+    if(mapStatus==='ready'&&!new URLSearchParams(location.search).has('continue')) setChatStep(0);
+  },[mapStatus]);
   const [npcList, setNpcList] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [sawOpen, setSawOpen] = useState(false);
   const [stash, setStash] = useState([]);
   const [stashOpen, setStashOpen] = useState(false);
   const [interactPrompt, setInteractPrompt] = useState('');
-  refs.NPC1pressE.current = chatStep >= 0 || npcList || mapOpen || sawOpen || stashOpen || won;
+  refs.NPC1pressE.current = mapStatus!=='ready' || chatStep >= 0 || npcList || mapOpen || sawOpen || stashOpen || won;
 
   
   const stopVoice = () => {
@@ -818,7 +821,7 @@ const pickMissionC = (i) => {
       title:currentMission?.label || 'PRISON BREAK',
       info:phase.toUpperCase()+'    •    '+interialtimer+' s    •    Energy '+Math.round(energy),
       prompt:interactPrompt+(work&&percent?'   '+percent:''),
-      line:dialogue ? line||'Continue' : null, choices:dialogue ? selection?.[0] : null,
+      introControls:chatStep===0, line:dialogue ? line||'Continue' : null, choices:dialogue ? selection?.[0] : null,
       pick:selection?.[1], continue:dialogue&&!selection?advanceChat:undefined,
       bag:()=>setTouchInventory(true),
       back:()=>{
@@ -921,7 +924,7 @@ const pickMissionC = (i) => {
 
       {/* In-game contextual interaction prompt */}
       {interactPrompt && chatStep < 0 && !pause && !intro && !npcList && !mapOpen && !sawOpen && !stashOpen && !won && (
-        <div className="interact-prompt">{touch ? interactPrompt.replace(/\[(?:E|Z)\]\s*/g, '') : interactPrompt}</div>
+        <div className="interact-prompt">{touch ? interactPrompt.replace(/\[(?:E|Z)\]\s*/g, '') : interactPrompt.replaceAll("[E]","Right trigger").replaceAll("[Z]","Y")}</div>
       )}
 
       {/* NPC Dialogue & Choices */}
@@ -970,7 +973,7 @@ const pickMissionC = (i) => {
             <div key={index} className="inv-slot">
               <img id={`box-${index}`} src={url} alt="" />
               {!touch && index < 9 && <span className="inv-slot-key">{index + 1}</span>}
-              {!touch && url === MAP_KEY && <span className="inv-slot-use">[1] USE</span>}
+              {!touch && url === MAP_KEY && <span className="inv-slot-use">Left trigger</span>}
             </div>
           )
         ))}
@@ -1034,17 +1037,18 @@ const pickMissionC = (i) => {
 
       {/* Smooth Loading Screen */}
       {mapStatus !== 'ready' && (
-        <div className="loading-screen">
+        <div className="loading-screen" style={{zIndex:2147483645}}>
           <div className="loading-title">PRISON BREAK</div>
           <div className="loading-bar">
             <div className="loading-bar-fill" />
           </div>
           {mapStatus === 'error' ? (
             <>
-              <div className="loading-hint">The prison map could not load.</div>
+              <div className="loading-hint">Some assets could not load.</div>
+              <button onClick={()=>location.reload()}>Retry</button>
               <button onClick={() => { window.location.href = '/'; }}>Main menu</button>
             </>
-          ) : <div className="loading-hint">PREPARING ESCAPE...</div>}
+          ) : <div className="loading-hint">{mapStatus}</div>}
         </div>
       )}
 

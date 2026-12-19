@@ -45,7 +45,7 @@ export default function Energy({ energy, canSkip }) {
           marginTop: 6, fontSize: 11,
           color: 'rgba(255,255,255,0.4)',
         }}>
-          [Z] Skip to next phase
+          Y Skip to next phase
         </div>
       )}
     </div>

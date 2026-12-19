@@ -1326,6 +1326,11 @@ const npcGround = (npc, dt) => {
       if (!landPrepared) {
         prepareLand(land);
         landPrepared = true;
+        scene.dataset.physics='ready';
+      }
+      if(!scene.dataset.worldReady){
+        last=now;
+        return;
       }
 
       /* WIN: during the escape mission, reaching the escape point (MISSION_LOCATIONS.escape in missionLocations.js) ends the game */
@@ -1635,6 +1640,7 @@ if (!lightsSpawned && [lightref, lightEffectref].every((r) => r?.current?.getObj
       // doors / props shown or hidden since last frame -> colliders on / off (once per frame)
       for (let i = 0; i < npcs.length; i++) if (npcs[i].isMissionFinal) npcs[i].el.object3D.visible = phase === 'day';
       physics.update();
+      if(propsSpawned && lightsSpawned && !scene.dataset.spawned)scene.dataset.spawned='1';
 
       if (land) {
         // gravity + jump + ground snap + head bump in one Rapier character-controller call
@@ -1703,7 +1709,7 @@ if (!lightsSpawned && [lightref, lightEffectref].every((r) => r?.current?.getObj
         const dz = (-X * sin + Z * cos) / len;
 
         const p = walkref.current.object3D.position;
-        const speed=vr?.active?(runEffect?3.6:1.95):SPEED;
+        const speed=vr?.active?(input.running?4.8:2.7):SPEED;
         const mx = dx * speed * dt;
         const mz = dz * speed * dt;
 
@@ -1822,7 +1828,7 @@ else if (!wallFree) {
       const base=camref.current.object3D;
       vr=quest({
         renderer:scene.renderer, base, input:touchInput.current,
-        ready:()=>!!physics && landPrepared && scene.isPlaying,
+        ready:()=>!!scene.dataset.spawned && scene.isPlaying,
         start:()=>{scene.renderer.xr.setPoseTarget?.(null);chooseref.current.object3D.visible=false;last=0;setPause(false)},
         stop:()=>{scene.renderer.xr.setPoseTarget?.(base);scene.camera.position.set(0,0,0);scene.camera.quaternion.identity();base.position.set(0,1.4,0);base.rotation.set(pitch,0,0);last=0;setPause(true)},
         turn:angle=>{if(!cine)walkref.current.object3D.rotation.y=yaw+=angle},

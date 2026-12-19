@@ -7,7 +7,7 @@ main{padding:5vh 7vw;max-width:870px}b,small{font:700 14px monospace;letter-spac
 <a id="save" href="/play.html?continue=1" hidden>Continue <span>Saved game ↗</span></a>
 <a href="/room.html">One Room <span>5 min ↗</span></a>
 <a href="/room.html?tools=1">Try the tools <span>Practice ↗</span></a>
-</nav><p>Choose a mode, then select <strong>Enter VR</strong>. Move with the left stick. Turn with the right. Aim and use the right trigger.</p><small id="status"></small></main>
+</nav><p>Choose a mode, then select <strong>Enter VR</strong>. Left stick to move, push fully to run. Right stick to turn. Right trigger to interact or select. A to continue. B to go back.</p><small id="status"></small></main>
 <script>
 if(['auto','1','2','3'].some(k=>localStorage.getItem('prisonbreak-save-'+k)))document.getElementById('save').hidden=false;
 document.getElementById('status').textContent=location.protocol==='file:'?'Start the included server first':!isSecureContext?'Open via HTTPS or localhost':!navigator.xr?'Open in Quest Browser':'WebXR • 6DoF';

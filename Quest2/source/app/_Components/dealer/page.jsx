@@ -185,7 +185,7 @@ export default function Dealer({ dealerId, items, setItems, stock, setStock, onC
             <Tile key={key} item={key} badge={`x${n}`} onClick={() => move('inventory', 'resource', key)} />
           ))}
         </div>
-        <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', marginTop: 'auto' }}>Click item to offer as payment</span>
+        <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', marginTop: 'auto' }}>Point and use right trigger to offer as payment</span>
       </section>
 
       {/* Dealer Deals & Stock */}
@@ -263,7 +263,7 @@ export default function Dealer({ dealerId, items, setItems, stock, setStock, onC
             <Tile key={key} item={key} badge={`x${n}`} onClick={() => move('resource', 'inventory', key)} />
           ))}
         </div>
-        <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', marginTop: 'auto' }}>Click item to take it back</span>
+        <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', marginTop: 'auto' }}>Point and use right trigger to take it back</span>
         <button
           onClick={onClose}
           style={{
@@ -288,7 +288,7 @@ export default function Dealer({ dealerId, items, setItems, stock, setStock, onC
             e.currentTarget.style.color = 'rgba(255,255,255,0.7)';
           }}
         >
-          CLOSE [E]
+          CLOSE · B
         </button>
       </section>
     </div>

@@ -14,7 +14,7 @@ const KEY_LABELS = { spoon: 'Spoon', key_locker: 'Locker key', key_roof: 'Roof k
 const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD']);
 const DESKTOP_HINTS = {
   'Hold the spoon\'s handle end to the grille\'s lower screw and pull the trigger.':
-    'With the spoon in your inventory, look at the vent grille and press E.',
+    'With the spoon in your inventory, look at the vent grille and pull the right trigger.',
 };
 
 function createAudio(data) {
@@ -401,7 +401,7 @@ export function useOneRoomLoop({ hostRef, data, apiRef, lowMemory, touchInput })
       eyeHeight = approach(eyeHeight, height, (config.eyeHeight - config.crawl.eyeHeight) * dt / config.crawl.transitionSeconds);
       if (noteOpen || (!forward && !right)) return;
       const speed = crawling ? config.crawl.speed : config.moveSpeed;
-      const step = dt * (vr?.active?Math.min(1.85,speed):speed) / Math.max(1, Math.hypot(forward, right));
+      const step = dt * (vr?.active?(crawling?Math.min(1.85,speed):touchInput.current.running?3.5:2.35):speed) / Math.max(1, Math.hypot(forward, right));
       const dx = (Math.cos(yaw) * right - Math.sin(yaw) * forward) * step;
       const dz = (-Math.sin(yaw) * right - Math.cos(yaw) * forward) * step;
       for (const [x, z] of [[dx, 0], [0, dz]]) {

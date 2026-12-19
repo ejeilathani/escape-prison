@@ -215,7 +215,7 @@ export default function Fight({ enemy, onEnd, touch = false }) {
             <div style={{
               fontSize: 13, color: 'rgba(255,255,255,0.3)',
               letterSpacing: '0.1em', marginTop: 10,
-            }}>{touch ? 'Tap to continue' : 'press any key to continue'}</div>
+            }}>{touch ? 'A to continue' : 'A to continue'}</div>
           </>
         )}
       </div>
@@ -251,7 +251,7 @@ export default function Fight({ enemy, onEnd, touch = false }) {
         </div>
       ) : (
         <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.6)', letterSpacing: '0.08em' }}>
-          press the arrow key shown before the bar runs out
+          Flick the right stick toward the arrow before time runs out
         </div>
       )}
 

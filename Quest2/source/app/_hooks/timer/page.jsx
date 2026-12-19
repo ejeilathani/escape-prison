@@ -47,8 +47,8 @@ export default function Timer({ interialtimer, phase }) {
             lineHeight: 1.5,
             textAlign: 'right',
           }}>
-            <div>[Z] Sleep</div>
-            <div>[E] Talk</div>
+            <div>Y Sleep</div>
+            <div>Right trigger · Talk</div>
           </div>
         )}
       </div>

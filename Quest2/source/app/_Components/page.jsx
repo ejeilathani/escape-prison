@@ -6,6 +6,7 @@ import { graphicsMode } from '@/app/_utils/settings';
 const S = 'main';
 
 const ASSETS = [
+  ['logModel', '/assets/tools/log.glb'],
   ['landModel', '/assets/finalmap2.1.glb'],
   ['prisonerModel', '/assets/prisoner/prisoner.glb'],
   ['nestedprisonerModel', '/assets/prisoner/nestedActionFinalprisoner1.1.glb'],
@@ -250,16 +251,27 @@ export default function MainComponents({ refs, pauseRef, onMapStatus }) {
       refs[id].current = entity(null, id, attrs);
     });
 
-    const land = refs.landref.current;
-    const ready = () => onMapStatus('ready');
-    const failed = () => onMapStatus('error');
-    land.addEventListener('model-loaded', ready);
-    land.addEventListener('model-error', failed);
-    if (land.getObject3D?.('mesh')) ready();
-
+    const models = [refs.chooseref.current, ...ENTITIES.filter(([,attrs])=>MODEL_URLS.has(attrs['gltf-model']?.slice(1))).map(([id])=>refs[id].current)];
+    const began=performance.now();
+    let timer;
+    function check(){
+      const gear=scene.renderer?.domElement.dataset.gear;
+      const missing=models.filter(el=>!el.getObject3D?.('mesh'));
+      const count=models.length-missing.length;
+      if(gear==='error'||performance.now()-began>120000){
+        console.error('Startup failed',missing.map(el=>el.id),gear,scene.dataset.physics);
+        onMapStatus('error');return;
+      }
+      if(!missing.length && gear==='ready' && scene.dataset.physics && scene.isPlaying){
+        scene.dataset.worldReady='1';
+        if(scene.dataset.spawned){onMapStatus('ready');return;}
+      }
+      onMapStatus(missing.length?'Loading prison  ·  '+count+' / '+models.length:'Preparing hands and physics…');
+      timer=setTimeout(check,120);
+    }
+    check();
     return () => {
-      land.removeEventListener('model-loaded', ready);
-      land.removeEventListener('model-error', failed);
+      clearTimeout(timer);
       for (const [source, listener] of modelWaiters) source.removeEventListener('model-loaded', listener);
       if (resizeTextures) scene.removeEventListener('model-loaded', resizeTextures, true);
       restoreRendering?.();

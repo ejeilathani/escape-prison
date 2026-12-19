@@ -137,7 +137,7 @@ export default function MissionHUD({
               color: 'rgba(255, 255, 255, 0.35)',
             }}
           >
-            click or press [SPACE] to continue
+            Aim and pull the right trigger to continue
           </div>
         </div>
       )}

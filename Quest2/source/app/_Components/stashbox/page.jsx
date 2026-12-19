@@ -194,7 +194,7 @@ export default function StashBox({ items, setItems, stash, setStash, onClose }) 
           position: 'absolute', left: 0, right: 0, bottom: 6, textAlign: 'center',
           fontSize: 11, opacity: 0.45,
         }}>
-          Click an item to move one · [E] / [Esc] to close
+          Right trigger to move one · B to close
         </div>
       </div>
     </div>

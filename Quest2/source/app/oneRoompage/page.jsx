@@ -166,7 +166,7 @@ export default function OneRoomPage() {
               position: 'absolute', left: '50%', top: '56%', transform: 'translateX(-50%)', fontFamily: FONT, color: '#fff',
               fontSize: 15, padding: '6px 14px', background: 'rgba(0,0,0,0.65)', border: `1px solid ${PRIMARY}`, pointerEvents: 'none', zIndex: 10,
             }}>
-              {!touch && <><b style={{ color: PRIMARY }}>E</b> &nbsp;</>}{prompt}
+              {!touch && <><b style={{ color: PRIMARY }}>Right trigger</b> &nbsp;</>}{prompt}
             </div>
           )}
 
@@ -191,7 +191,7 @@ export default function OneRoomPage() {
           )}
 
           {!touch && <div style={{ position: 'absolute', right: 20, bottom: 16, fontFamily: FONT, fontSize: 11, color: 'rgba(255,255,255,0.45)', pointerEvents: 'none', zIndex: 10 }}>
-            WASD move · mouse look · E use · C crouch · H hint
+            Left stick move / full tilt run · Right stick turn · Right trigger use · A crouch · X hint
           </div>}
           {touch && !note && (
             <TouchControls input={touchInput} onPause={() => apiRef.current.actions?.pause()}
@@ -214,7 +214,7 @@ export default function OneRoomPage() {
           }}>
             <div style={{ fontSize: 13, letterSpacing: '0.12em', textTransform: 'uppercase', opacity: 0.6 }}>{note.title}</div>
             <div style={{ fontSize: 19, lineHeight: 1.6, marginTop: 14, whiteSpace: 'pre-wrap' }}>{note.text}</div>
-            <div style={{ fontSize: 12, marginTop: 20, opacity: 0.55, fontFamily: FONT }}>{touch ? <button type="button" className="touch-button" onClick={() => tapKey('Space')}>Close note</button> : 'E / Space to put it down'}</div>
+            <div style={{ fontSize: 12, marginTop: 20, opacity: 0.55, fontFamily: FONT }}>{touch ? <button type="button" className="touch-button" onClick={() => tapKey('Space')}>Close note</button> : 'A / Right trigger to close'}</div>
           </div>
         </div>
       )}
@@ -244,8 +244,8 @@ export default function OneRoomPage() {
                   {missing} model files are missing from /assets/oneroom. One Room is using simple preview geometry for those objects.
                 </p>
               )}
-              <button style={button} onClick={start}>{touch ? 'Tap to play' : 'Click to play'}</button>
-              <p style={{ marginTop: 22, fontSize: 12, opacity: 0.5 }}>{touch ? 'Move with the stick. Swipe on the right to look.' : 'WASD move · mouse look · E use · C crouch · H hint'}</p>
+              <button style={button} onClick={start}>{touch ? 'Tap to play' : 'Play'}</button>
+              <p style={{ marginTop: 22, fontSize: 12, opacity: 0.5 }}>{touch ? 'Move with the stick. Swipe on the right to look.' : 'Left stick move / full tilt run · Right stick turn · Right trigger use · A crouch · X hint'}</p>
             </>
           )}
         </div>

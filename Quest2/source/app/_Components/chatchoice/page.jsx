@@ -91,7 +91,7 @@ export default function NpcChoice({ prompt, options, onPick }) {
                 el.style.boxShadow = 'none';
               }}
             >
-              [{i + 1}] {o}
+              {o}
             </button>
           ))}
         </div>

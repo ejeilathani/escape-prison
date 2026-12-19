@@ -155,7 +155,7 @@ export default function Intro({ onDone, lowMemory = false }) {
           animation: 'fadeIn 1s ease',
         }}
       >
-        [SPACE / CLICK TO SKIP]
+        A TO SKIP
       </div>
 
       <style>{`@keyframes introTextIn { 0% { opacity: 0; } 100% { opacity: 1; } }`}</style>

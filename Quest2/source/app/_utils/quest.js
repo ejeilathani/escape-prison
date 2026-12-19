@@ -55,8 +55,9 @@ export function quest({renderer,base,input,room=false,turn,state,ready,start,sto
       hands[1].add(socket);socket.visible=false;meshes[name]=socket;
     }
   }));
+  loaded.then(()=>renderer.domElement.dataset.gear='ready',()=>renderer.domElement.dataset.gear='error');
   function reset(){
-    input.x=input.z=0;
+    input.x=input.z=0;input.running=false;
     if(held)fire('KeyE',false);
     if(run)fire('ShiftLeft',false);
     run=held=latched=arrows=false;prior=0;
@@ -65,7 +66,7 @@ export function quest({renderer,base,input,room=false,turn,state,ready,start,sto
     reset();active=false;root.visible=false;neutral=null;
     button.hidden=false;button.textContent='Return to VR';stop();
   }
-  button.onclick=async()=>{
+  button.onclick=async event=>{event.stopPropagation();
     let session;
     try{
       button.disabled=true;
@@ -151,6 +152,8 @@ export function quest({renderer,base,input,room=false,turn,state,ready,start,sto
     pointer.getWorldPosition(ray.origin);pointer.getWorldQuaternion(aimWorld);
     ray.direction.set(0,0,-1).applyQuaternion(aimWorld);
     raycast.ray.copy(ray);
+    input.running=!st.modal && radius>.18 && (Boolean(bits&8)||radius>=(input.running ? .75:.90));
+    if(!st.modal && !lab)st.info=(input.running?'RUN  •  ':'')+st.info;
     const hit=ui.update(stamp,st,equipped,raycast,rightY);
     aim.visible=hasRay;
     laser.scale.y=hit?.distance||1.25;laser.position.z=-laser.scale.y/2;
@@ -169,14 +172,14 @@ export function quest({renderer,base,input,room=false,turn,state,ready,start,sto
     }else travel=0;
     lastSample=stamp;lastTool=equipped;lastTip.copy(tip);
     if(st.modal){
-      if(edge&256)ui.press(hit,st);
+      if(edge&256)st.saw?tap('Space'):ui.press(hit,st);
       if(st.fight){
         if(!arrows&&Math.max(Math.abs(rightX),Math.abs(rightY))>.65){
           tap(Math.abs(rightX)>Math.abs(rightY)?rightX>0?'ArrowRight':'ArrowLeft':rightY>0?'ArrowDown':'ArrowUp');arrows=true;
         }
         if(Math.hypot(rightX,rightY)<.32)arrows=false;
       }
-      if(edge&4096)st.fight?tap('Enter'):ui.press(hit,st);
+      if(edge&4096)st.fight||st.saw?tap('Enter'):ui.press(hit,st);
       if((edge&8192)||((edge&1)&&st.miniMap)||((edge&16)&&st.bagOpen))st.back?.();
     }else{
       if(edge&4096)tap(room?'KeyC':'Space');
@@ -193,7 +196,7 @@ export function quest({renderer,base,input,room=false,turn,state,ready,start,sto
       }
     }
     if(held&&(!trigger||st.modal)){fire('KeyE',false);held=false}
-    const sprint=!room&&!st.modal&&Boolean(bits&8);
+    const sprint=!room&&input.running;
     if(sprint!==run){run=sprint;fire('ShiftLeft',run)}
     frame(stamp);
   }
