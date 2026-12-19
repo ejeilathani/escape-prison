@@ -6,7 +6,7 @@ import { graphicsMode } from '@/app/_utils/settings';
 const S = 'main';
 
 const ASSETS = [
-  ['landModel', '/assets/finalmap2.0.glb'],
+  ['landModel', '/assets/finalmap2.1.glb'],
   ['prisonerModel', '/assets/prisoner/prisoner.glb'],
   ['nestedprisonerModel', '/assets/prisoner/nestedActionFinalprisoner1.1.glb'],
   ['idleprisonerModel', '/assets/prisoner/idle.glb'],
